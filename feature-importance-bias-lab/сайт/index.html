@@ -1,59 +1,11 @@
 <!doctype html>
-<html lang="ru">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Учебная лаборатория анализа данных на примере Cleveland.">
-  <title>Feature Importance Bias Lab</title>
-  <link rel="icon" type="image/png" href="icon.png">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="data.js"></script>
-  <script defer src="app.js"></script>
-</head>
-<body>
-  <a class="skip" href="#main">К содержанию</a>
-  <div class="workspace">
-    <aside class="sidebar">
-      <a class="brand" href="#main"><img class="mark" src="icon.png" alt="" width="38" height="38"><span>Feature Importance<br>Bias Lab</span></a>
-      <nav class="navigation" aria-label="Эксперименты" id="experiments"></nav>
-      <p class="notation">k — число категорий<br>r — заданная корреляция</p>
-      <a class="source" href="results.csv" download>Скачать результаты CSV</a>
-    </aside>
-    <main id="main">
-      <header class="topline"><span>UCI Heart Disease / Cleveland</span><a href="#overview">Все эксперименты</a></header>
-      <section class="intro" aria-labelledby="experiment-title">
-        <div><p class="experiment-code" id="experiment-code"></p><h1 id="experiment-title">Эксперименты Cleveland</h1><p id="experiment-description"></p></div>
-        <a class="baseline-link" href="?experiment=E00" data-experiment="E00">Открыть E00</a>
-      </section>
-      <section class="metrics" id="metrics" aria-label="Качество модели"></section>
-      <div class="detail-grid">
-        <section class="panel importance" aria-labelledby="importance-title">
-          <div class="panel-heading"><div><h2 id="importance-title">Важность признаков</h2><p id="method-description"></p></div></div>
-          <div class="methods" id="methods" role="group" aria-label="Метод оценки важности"></div>
-          <div class="chart" id="chart" aria-label="График оценок признаков"></div>
-          <p class="chart-note" id="chart-note"></p>
-        </section>
-        <section class="panel stability" aria-labelledby="stability-title">
-          <h2 id="stability-title">Сравнение с E00</h2>
-          <p>Порядок 13 исходных признаков.</p>
-          <dl id="stability"></dl>
-          <div class="age-detail" id="age-detail"></div>
-        </section>
-      </div>
-      <section class="panel overview" id="overview" aria-labelledby="overview-title">
-        <div class="panel-heading"><div><h2 id="overview-title">Все эксперименты</h2><p>Выбери запуск, чтобы открыть его результаты.</p></div></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th scope="col">Запуск</th><th scope="col">Категории train / test</th><th scope="col">Связь с возрастом на тесте</th><th scope="col">ROC-AUC</th><th scope="col">Recall</th><th scope="col">Сдвиг рангов</th></tr></thead>
-            <tbody id="overview-rows"></tbody>
-          </table>
-        </div>
-        <p class="chart-note">Сдвиг рангов указан для выбранного метода. Связь с возрастом — измеренная корреляция Пирсона.</p>
-      </section>
-      <footer><span>242 записи для обучения · 61 для теста</span><a href="https://github.com/varvaras888/UNC_AI_1/blob/334a4d4/feature-importance-bias-lab/experiments/results.csv">Источник результатов</a></footer>
-      <p class="sr-only" aria-live="polite" id="status"></p>
-    </main>
-  </div>
-  <noscript>Для выбора экспериментов включите JavaScript. <a href="results.csv" download>Скачать результаты CSV</a>.</noscript>
-</body>
-</html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Интерактивная учебная лаборатория анализа данных на примере Cleveland."><title>Feature Importance Bias Lab — обучение</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="learning.css"><script defer src="learning.js"></script><script defer src="laboratory.js"></script></head>
+<body><a class="skip" href="#main">К содержанию</a><div class="workspace"><aside class="sidebar"><a class="brand" href="index.html"><img class="mark" src="icon.png" alt="" width="38" height="38"><span>Feature Importance<br>Bias Lab</span></a><a class="source" href="#main">Главная</a><a class="source" href="#course">Учебный курс</a><a class="source" href="#repeats">Расширенная лаборатория</a><a class="source" href="research.html">Исходные эксперименты</a><p id="progress" aria-live="polite"></p><nav class="course-nav" id="course-nav" aria-label="Учебные модули"></nav></aside>
+<main id="main"><header class="topline"><span>УНЦ ИИ 1 · ИРИТ-РФ УрФУ</span><span>UCI Heart Disease / Cleveland</span></header>
+<section class="hero"><p>ОБРАЗОВАТЕЛЬНАЯ ИССЛЕДОВАТЕЛЬСКАЯ ЛАБОРАТОРИЯ</p><h1>От данных до объяснения модели</h1><p>Изучай анализ данных и машинное обучение на примере реального исследования. Проверь, как кардинальность и корреляция меняют оценки важности признаков Random Forest.</p><div class="actions"><a class="primary" href="#lesson-1">Начать обучение →</a><a class="secondary" href="#repeats">Изучить эксперименты</a></div></section>
+<section class="metrics" aria-label="Проект в цифрах"><div class="metric"><span>Наблюдений</span><strong>303</strong></div><div class="metric"><span>Исходных признаков</span><strong>13</strong></div><div class="metric"><span>Конфигураций</span><strong>16</strong></div><div class="metric"><span>Повторных запусков</span><strong>80</strong></div></section>
+<section id="course" aria-labelledby="course-title"><h2 id="course-title" class="section-title">Учебный курс · 12 модулей</h2><p>Теория, пример из исследования, код, практическое задание и вопрос с обратной связью. Прогресс хранится в браузере.</p><article class="panel learning-panel" id="lesson"></article></section>
+<section id="repeats" class="panel learning-panel"><h2>Лаборатория повторных экспериментов</h2><p>Исследуй E00–E09, N01–N03 и U01–U03. Пять seed (42–46), одно фиксированное разбиение 242/61. Это заранее рассчитанные результаты, не обучение в браузере.</p><p class="notice">E00 — контроль; E01–E09 — связь с возрастом; N01–N03 — шум; U01–U03 — нелинейная зависимость. Сравнение рангов выполняется с E00 на том же seed.</p><div class="actions"><a class="secondary" href="research.html">Исходная лаборатория (13 конфигураций)</a><a class="secondary" href="scenario_results.csv" download>Скачать сводку CSV</a><a class="secondary" href="repeated_results.csv" download>Скачать важности CSV</a></div>
+<details><summary>Ручная загрузка CSV (если сайт открыт локально)</summary><div class="controls"><label>Сводка запусков<input id="scenario-file" type="file" accept=".csv"></label><label>Важности признаков<input id="feature-file" type="file" accept=".csv"></label></div></details><p id="load-status" role="status">Ожидание данных. При открытии HTML с диска выбери файлы вручную.</p>
+<div id="repeat-ui" hidden><div class="controls"><label>Конфигурация<select id="run"></select></label><label>Seed<select id="seed"></select></label><label>Метод<select id="method"><option value="mdi">MDI</option><option value="pi">Permutation Importance</option><option value="mdi_oob">MDI-OOB</option></select></label></div><div class="metrics" id="repeat-metrics"></div><h3>Важность признаков выбранного запуска</h3><p>Отрицательные значения отображаются слева от нуля. Шкалы методов различаются.</p><div id="feature-chart"></div><h3>Изменения рангов и важностей</h3><p>Положительный сдвиг ранга означает ухудшение позиции исходного признака.</p><div class="table-wrap" id="rank-table"></div><h3>Тепловая карта MARS</h3><p>Средний абсолютный сдвиг рангов по пяти повторам для заданных сочетаний k и r. Более тёмная ячейка означает больший сдвиг, но не доказывает ошибочность метода.</p><div class="table-wrap" id="heatmap"></div><h3>Устойчивость по повторам</h3><div class="table-wrap" id="summary"></div><h3>Все запуски</h3><div class="table-wrap" id="repeat-table"></div></div></section>
+<footer><span>Учебный проект. Не предназначен для медицинской диагностики.</span><a href="https://github.com/kdtkn/UNC_AI_1/tree/ml-engineer-assistant/feature-importance-bias-lab">Исходный код</a></footer></main></div><noscript>Для интерактивных заданий и графиков требуется JavaScript.</noscript></body></html>
