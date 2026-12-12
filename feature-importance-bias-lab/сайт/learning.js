@@ -11,7 +11,7 @@ function link(txt,href,cls){const a=el('a',txt,cls);a.href=href;return a;}
 function button(txt,handler,cls='secondary'){const b=el('button',txt,cls);b.type='button';b.addEventListener('click',handler);return b;}
 function stop(reason='Выполнение остановлено.'){if(worker)worker.terminate();worker=null;workerReady=false;clearTimeout(timeout);if(activeJob){activeJob.status.textContent=reason;activeJob.status.className='bad';}busy=false;activeJob=null;syncButtons();}
 function syncButtons(){const buttons=document.querySelectorAll('[data-run]');buttons.forEach(b=>b.disabled=busy);const b=$('stop-code');if(b)b.disabled=!busy;}
-function launch(job,code,check){if(busy)return;if(!worker){try{worker=new Worker('python-worker.js');}catch(e){job.status.textContent='Не удалось создать Python Worker: '+e.message;return;}}
+function launch(job,code,check){if(busy)return;if(!worker){try{worker=new Worker('python-worker.js?v=5');}catch(e){job.status.textContent='Не удалось создать Python Worker: '+e.message;return;}}
 busy=true;activeJob=job;job.output.textContent='';job.plots.replaceChildren();job.status.className='';job.status.textContent=workerReady?'Выполняется Python…':'Первый запуск: загрузка среды Python…';syncButtons();
 worker.onmessage=({data})=>{if(!activeJob)return;const j=activeJob;if(data.status)j.status.textContent=data.status;if(data.out)j.output.textContent+=data.out;if(data.plots)for(const p of data.plots){const img=el('img');img.src='data:image/png;base64,'+p;img.alt='График, построенный кодом Python';j.plots.append(img);}if(data.done){clearTimeout(timeout);busy=false;activeJob=null;if(data.error){j.output.textContent+=(j.output.textContent?'\n':'')+data.error;j.status.textContent=check?'Задание не прошло проверку. Изучи ошибку.':'Ошибка выполнения.';j.status.className='bad';}else{workerReady=true;j.status.textContent=check?'Задание принято! Все проверки пройдены.':'Код выполнен.';j.status.className='ok';if(check){completed.add(j.index);save();progress();}}syncButtons();}};
 worker.onerror=e=>stop('Ошибка среды Python: '+e.message+'; попробуй запустить снова.');
@@ -28,6 +28,6 @@ lessons.forEach((l,i)=>{const a=link(l.title,routeLink(i,'theory'));a.dataset.le
 function route(){const m=location.hash.match(/^#lesson-(\d+)(?:-(theory|practice))?$/);current=m&&+m[1]>=1&&+m[1]<=lessons.length?+m[1]-1:0;mode=m&&m[2]==='practice'?'practice':'theory';render();if(location.hash)$('course').scrollIntoView({block:'start'});}
 window.addEventListener('hashchange',route);route();
 
-function resetCourse(){if(busy)stop();try{localStorage.removeItem('fib-course-v1');localStorage.removeItem(KEY);for(let i=0;i<lessons.length;i++)localStorage.removeItem(DRAFT+i);}catch{}completed.clear();location.replace('course.html?v=4#lesson-1-theory');}
+function resetCourse(){if(busy)stop();try{localStorage.removeItem('fib-course-v1');localStorage.removeItem(KEY);for(let i=0;i<lessons.length;i++)localStorage.removeItem(DRAFT+i);}catch{}completed.clear();location.replace('course.html?v=5#lesson-1-theory');}
 $('reset-course').addEventListener('click',()=>{if(confirm('Сбросить прогресс и все черновики кода на этом устройстве?'))resetCourse();});
 if(new URLSearchParams(location.search).get('reset')==='1')resetCourse();
