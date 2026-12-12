@@ -27,3 +27,7 @@ const nav=el('div',null,'actions');if(current>0)nav.append(link('← Преды�
 lessons.forEach((l,i)=>{const a=link(l.title,routeLink(i,'theory'));a.dataset.lesson=i;$('course-nav').append(a);});
 function route(){const m=location.hash.match(/^#lesson-(\d+)(?:-(theory|practice))?$/);current=m&&+m[1]>=1&&+m[1]<=lessons.length?+m[1]-1:0;mode=m&&m[2]==='practice'?'practice':'theory';render();if(location.hash)$('course').scrollIntoView({block:'start'});}
 window.addEventListener('hashchange',route);route();
+
+function resetCourse(){if(busy)stop();try{localStorage.removeItem('fib-course-v1');localStorage.removeItem(KEY);for(let i=0;i<lessons.length;i++)localStorage.removeItem(DRAFT+i);}catch{}completed.clear();location.replace('course.html?v=4#lesson-1-theory');}
+$('reset-course').addEventListener('click',()=>{if(confirm('Сбросить прогресс и все черновики кода на этом устройстве?'))resetCourse();});
+if(new URLSearchParams(location.search).get('reset')==='1')resetCourse();
