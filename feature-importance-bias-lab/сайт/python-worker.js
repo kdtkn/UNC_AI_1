@@ -2,6 +2,7 @@ let py=null;
 const loaded=new Set(), files=new Set();
 const status=s=>self.postMessage({status:s});
 self.onmessage=async({data})=>{
+ let phase='environment';
  try{
   if(!py){
    status('Загрузка ядра Python (один раз за сеанс)…');
@@ -36,16 +37,19 @@ self.onmessage=async({data})=>{
   try{
    if(plotting)await py.runPythonAsync("import matplotlib\nmatplotlib.use('Agg')\nimport matplotlib.pyplot as plt\nplt.close('all')",{globals:g});
    await py.loadPackagesFromImports(data.setup+'\n'+data.code);
-   await py.runPythonAsync(data.setup+'\n'+data.code,{globals:g});
+   await py.runPythonAsync(data.setup,{globals:g});
+   phase='student';
+   await py.runPythonAsync(data.code,{globals:g});
    if(data.check){
     status('Проверка решения…');
     await py.runPythonAsync(data.check,{globals:g});
    }
+   phase='environment';
    if(plotting){
     const plots=await py.runPythonAsync("import io, base64\n_images = []\nfor _n in plt.get_fignums():\n    _buf = io.BytesIO()\n    plt.figure(_n).savefig(_buf, format='png', bbox_inches='tight', dpi=110)\n    _images.append(base64.b64encode(_buf.getvalue()).decode('ascii'))\nplt.close('all')\n_images",{globals:g});
     try{self.postMessage({plots:plots.toJs()});}finally{plots.destroy();}
    }
    self.postMessage({done:true,passed:!!data.check});
   }finally{g.destroy();}
- }catch(e){self.postMessage({done:true,error:String(e)});}
+ }catch(e){self.postMessage({done:true,error:String(e),failure:phase==='student' && !!data.check});}
 };
