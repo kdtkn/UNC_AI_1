@@ -27,3 +27,14 @@ The requested correlation can be mathematically unattainable at low cardinality.
 ## Output
 
 Each experiment directory under `data/processed/experiments/` contains `X_train.csv`, `X_test.csv`, `y_train.csv`, `y_test.csv`, and `metadata.json`. Global metadata and experiment summaries are also written to `data/processed/`.
+
+
+## Association audit
+
+Run `python -m src.audit_correlations` from the project directory after installing requirements. It verifies saved metadata against actual data and writes `experiments/scenario_results_enriched.csv` and `experiments/correlation_results.csv` without overwriting existing model results.
+
+Pearson and Spearman use numeric codes; nominal category results depend on coding. Phi_K uses noise correction and ten equal-width bins for continuous biomarkers and synthetic codes with more than ten observed levels. Bins are computed separately per partition for descriptive diagnostics only, not model fitting. Small test samples and sparse tables limit reliability. Phi_K is unsigned. Cardinality counts distinct nonmissing values before binning. Undefined coefficients remain missing.
+
+U01–U03 use squared standardized age with Gaussian noise (SD 0.05), train median and standard deviation, and train-fitted quantile boundaries. Seeds 42–46 vary both model and U data; E/N data remain fixed. The audit checks original predictors and targets against E00. Nonzero Pearson is possible with asymmetric age distributions.
+
+For ML integration, future experiment runs include age association metrics. Review the enriched CSV before replacing website input.
