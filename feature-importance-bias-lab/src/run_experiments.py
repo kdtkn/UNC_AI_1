@@ -149,9 +149,6 @@ def nonlinear_experiment(baseline, cardinality, seed):
         parameters[f"{partition}_phik_age_synthetic_raw"] = age_phik(
             age, raw.rename("synthetic_raw"), ["age", "synthetic_raw"]
         )
-        parameters[f"{partition}_phik_age_synthetic_category"] = age_phik(
-            age, synthetic.rename("synthetic_category"), ["age"]
-        )
     return parameters, (train, y_train, test, y_test)
 
 
