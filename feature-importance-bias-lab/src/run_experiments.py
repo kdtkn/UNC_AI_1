@@ -5,8 +5,7 @@ from tempfile import NamedTemporaryFile
 
 import numpy as np
 import pandas as pd
-from .correlation_metrics import age_diagnostics
-
+from .correlation_metrics import age_diagnostics, associations
 from .prepare_heart_disease import (
     CARDINALITIES, _apply_quantile_boundaries, _fit_quantile_boundaries,
 )
@@ -95,11 +94,7 @@ def run_experiments(data_dir=PROCESSED_DATA_DIR, *, seed=42, nonlinear=False):
             parameters.update(
                 configuration=extra_feature,
                 requested_cardinality=summary["requested_cardinality"],
-                train_cardinality=summary["train_achieved_cardinality"],
-                test_cardinality=summary["test_achieved_cardinality"],
                 requested_correlation=summary.get("target_correlation"),
-                train_correlation_with_age=summary.get("train_achieved_correlation", summary.get("train_correlation_with_age")),
-                test_correlation_with_age=summary.get("test_achieved_correlation", summary.get("test_correlation_with_age")),
             )
             parameters.update(age_diagnostics(data, extra_feature))
         results.append(evaluate_experiment(
@@ -138,17 +133,15 @@ def nonlinear_experiment(baseline, cardinality, seed):
         "configuration": name,
         "dependency_type": "nonlinear",
         "requested_cardinality": cardinality,
-        "train_cardinality": train[name].nunique(),
-        "test_cardinality": test[name].nunique(),
     }
-    for partition, features in (("train", train), ("test", test)):
-        age, synthetic = features["age"], features[name]
-        varies = age.nunique() > 1 and synthetic.nunique() > 1
-        parameters[f"{partition}_correlation_with_age"] = age.corr(synthetic) if varies else np.nan
-        parameters[f"{partition}_spearman_with_age"] = (
-            age.corr(synthetic, method="spearman") if varies else np.nan
+    data = train, y_train, test, y_test
+    parameters.update(age_diagnostics(data, name))
+    for partition, features, raw in (("train", train, train_values), ("test", test, test_values)):
+        metrics = associations(
+            features["age"], raw, interval_x=True, interval_y=True, linear=False
         )
-    return parameters, (train, y_train, test, y_test)
+        parameters[f"{partition}_phik_age_synthetic_raw"] = metrics["phik"]
+    return parameters, data
 
 
 def run_repeats(data_dir, seeds, *, nonlinear=False):
