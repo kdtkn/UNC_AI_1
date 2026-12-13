@@ -1,0 +1,28 @@
+name: Data Engineer association audit
+on:
+  push:
+    branches: [data-engineer-phik]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: feature-importance-bias-lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+      - run: python -m src.audit_correlations
+      - uses: actions/upload-artifact@v4
+        with:
+          name: association-results
+          path: |
+            feature-importance-bias-lab/experiments/scenario_results_enriched.csv
+            feature-importance-bias-lab/experiments/correlation_results.csv
+          if-no-files-found: error
