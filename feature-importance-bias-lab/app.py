@@ -57,6 +57,8 @@ tabs = st.tabs(["Качество", "Важность", "Корреляция", 
 with tabs[0]:
     box(b, "experiment_id", metric)
     st.caption("Метрики берутся из таблицы сценариев, без повторного подсчёта по каждому признаку.")
+    st.dataframe(b.groupby("experiment_id")[metric].agg(["mean", "std", "count"]))
+    st.caption("Сравнивайте средние с E00 при одинаковом наборе повторов; небольшие различия не доказывают улучшение модели.")
 with tabs[1]:
     for m in methods:
         score, prefix = METHODS[m]
@@ -78,6 +80,9 @@ with tabs[3]:
         st.subheader(m)
         box(noise, "requested_cardinality", METHODS[m][0])
     st.caption("Независимый шум не должен систематически получать высокую важность; ненулевая оценка сама по себе не доказывает смещение.")
+    if not noise.empty:
+        st.dataframe(noise.groupby("requested_cardinality")[[METHODS[m][0] for m in methods]].agg(["mean", "std", "median"]))
+        st.caption("Сравните средние внутри каждого метода: рост оценки шума при увеличении числа категорий может указывать на смещение. Стандартное отклонение характеризует разброс повторов, а не статистическую значимость.")
 with tabs[4]:
     for m in methods:
         _, prefix = METHODS[m]
@@ -164,6 +169,7 @@ with tabs[7]:
             chart(px.scatter(x.assign(raw=raw_train if split == "train" else raw_test), x="age", y="raw", title="До дискретизации"))
         for method in ["pearson", "spearman"]:
             chart(px.imshow(x.corr(method=method, numeric_only=True), zmin=-1, zmax=1, color_continuous_scale="RdBu_r", title=method))
+        matrix = None
         try:
             import phik
             matrix = x.phik_matrix(interval_cols=[c for c in x.select_dtypes("number") if c in {"age", "trestbps", "chol", "thalach", "oldpeak"}])
@@ -171,6 +177,8 @@ with tabs[7]:
         except (ImportError, ValueError) as exc:
             st.warning(f"Phi_K недоступен: {exc}")
         st.caption("Phi_K измеряет силу связи от 0 до 1, включая нелинейные зависимости; знак направления не показывает.")
+        if scenario.startswith("U") and matrix is not None and row["configuration"] in matrix.columns and "age" in matrix.index:
+            st.metric("Phi_K: age / синтетический признак", f"{matrix.loc['age', row['configuration']]:.3f}")
     else:
         st.info("Нет выбранных сценариев.")
 st.download_button("Скачать выбранные результаты", a.to_csv(index=False), "filtered_results.csv", "text/csv")
