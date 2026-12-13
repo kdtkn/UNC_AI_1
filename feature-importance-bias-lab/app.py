@@ -26,6 +26,8 @@ repeats = st.sidebar.multiselect("Повторы", sorted(b.repeat_id.unique()),
 methods = st.sidebar.multiselect("Методы", list(METHODS), default=list(METHODS))
 metric = st.sidebar.selectbox("Метрика качества", METRICS)
 backend = st.sidebar.radio("Визуализация boxplot", ["Plotly", "Seaborn catplot"])
+theme = st.sidebar.radio("Оформление графиков", ["Светлое", "Тёмное"])
+dark = theme == "Тёмное"
 chart_width = st.sidebar.slider("Максимальная ширина графика (px)", 500, 1400, 900, 100)
 chart_height = st.sidebar.slider("Высота интерактивного графика (px)", 300, 800, 450, 50)
 a = a[a.experiment_id.isin(ids) & a.repeat_id.isin(repeats)]
@@ -38,34 +40,59 @@ chart_index = 0
 def chart(fig):
     global chart_index
     chart_index += 1
-    fig.update_layout(template="plotly_white", margin=dict(l=45, r=30, t=65, b=70), font=dict(size=13))
-    fig.update_layout(height=chart_height)
-    st.plotly_chart(fig, use_container_width=True, key=f"chart_{chart_index}")
+    fig.update_layout(template="plotly_dark" if dark else "plotly_white", margin=dict(l=45, r=30, t=65, b=70), font=dict(size=13))
+    fig.update_layout(height=max(chart_height, 24 * len(fig.data[0].y) + 110) if fig.data and fig.data[0].type == "heatmap" else chart_height)
+    st.plotly_chart(fig, width="stretch", theme=None, key=f"chart_{chart_index}")
 LABELS = {"feature": "Признак", "experiment_id": "Сценарий", "requested_cardinality": "Число категорий", "requested_correlation": "Заданная корреляция", "train_correlation_with_age": "Корреляция с возрастом (train)", "test_correlation_with_age": "Корреляция с возрастом (test)", "mdi": "Важность MDI", "pi_mean": "Важность PI", "mdi_oob": "Важность MDI-OOB"}
 def static_chart(grid):
     from io import BytesIO
     buffer = BytesIO()
-    grid.figure.savefig(buffer, format="png", dpi=130, bbox_inches="tight")
+    if dark:
+        grid.figure.set_facecolor("#171717")
+        for ax in grid.axes.flat:
+            ax.set_facecolor("#171717")
+            ax.tick_params(colors="#eeeeee")
+            ax.xaxis.label.set_color("#eeeeee")
+            ax.yaxis.label.set_color("#eeeeee")
+            ax.title.set_color("#eeeeee")
+            for spine in ax.spines.values():
+                spine.set_color("#aaaaaa")
+            for line in ax.lines:
+                if line.get_marker() != "^":
+                    line.set_color("#bbbbbb")
+                    line.set_markeredgecolor("#bbbbbb")
+        for legend in grid.figure.legends:
+            for label in [legend.get_title(), *legend.get_texts()]:
+                label.set_color("#eeeeee")
+    grid.figure.savefig(buffer, format="png", dpi=220, bbox_inches="tight")
     st.image(buffer.getvalue(), width=chart_width)
     plt.close(grid.figure)
+
+def short_feature(name):
+    return str(name).replace("synthetic_age_corr_", "Связь: ").replace("independent_noise_", "Шум: ").replace("synthetic_age_squared_", "Квадрат: ").replace("_r", ", r=").replace("c2", "k=2").replace("c10", "k=10").replace("c50", "k=50")
 
 def box(df, x, y, color=None):
     if df.empty or df[y].dropna().empty:
         st.info("Нет данных для выбранных фильтров.")
     else:
         df = df.dropna(subset=[y]).copy()
+        if x == "feature":
+            df["full_feature"] = df[x]
+            df[x] = df[x].map(short_feature)
         for col in [x, color]:
             if col and col.startswith("requested_"):
                 df[col] = df[col].map(lambda v: f"{v:g}" if pd.notna(v) else "—")
         if backend == "Seaborn catplot":
             grid = categorical_box(df, x, y, hue=color)
+            if color and grid.legend:
+                grid.legend.set_title(LABELS.get(color, color))
             grid.set_axis_labels(LABELS.get(x, x), LABELS.get(y, y))
             if y in {"pi_mean", "mdi_oob"}:
                 for ax in grid.axes.flat:
                     ax.axhline(0, color="gray", linestyle="--", linewidth=1)
             static_chart(grid)
         else:
-            fig = px.box(df, x=x, y=y, color=color, points="all", title=LABELS.get(y, y), labels=LABELS)
+            fig = px.box(df, x=x, y=y, color=color, points="all", title=LABELS.get(y, y), labels=LABELS, hover_data=["full_feature"] if x == "feature" else None)
             if df[x].nunique() > 8:
                 fig.update_xaxes(tickangle=-45)
                 fig.update_layout(height=520)
@@ -180,8 +207,12 @@ with tabs[6]:
         for col in [score, prefix + "_rank_shift"]:
             matrix = a.pivot_table(index="feature", columns="experiment_id", values=col, aggfunc="mean")
             if not matrix.empty:
-                chart(px.imshow(matrix, aspect="auto", color_continuous_scale="RdBu_r" if col.endswith("shift") else "Viridis", color_continuous_midpoint=0 if col.endswith("shift") else None, title=col))
-    st.caption("Ячейка — среднее по выбранным повторам; отсутствующие значения не заменяются нулями.")
+                matrix.index = matrix.index.map(short_feature)
+                signed = col.endswith("shift") or col in {"pi_mean", "mdi_oob"}
+                fig = px.imshow(matrix, aspect="auto", color_continuous_scale="RdBu_r" if signed else "Viridis", color_continuous_midpoint=0 if signed else None, title=LABELS.get(col, col), labels={"x": "Сценарий", "y": "Признак", "color": "Среднее"})
+                fig.update_yaxes(dtick=1)
+                chart(fig)
+    st.caption("Ячейка — среднее по выбранным повторам; пустая ячейка означает отсутствие признака или оценки. Для знаковых оценок красный — положительное значение, синий — отрицательное, белый — около нуля. Для сдвига ранга красный означает ухудшение позиции. Шкалы методов различаются.")
 with tabs[7]:
     st.caption("Для U-сценариев таблицы воспроизводятся с выбранным seed. Для E/N используются фиксированные сохранённые таблицы; выбор повтора не меняет эти таблицы.")
     available = sorted(b.experiment_id.unique())
