@@ -37,7 +37,7 @@ if b.empty or not methods:
     st.stop()
 st.caption(f"Выбрано запусков: {len(b)}. Один запуск — один сценарий и один повтор.")
 chart_index = 0
-def chart(fig):
+def chart(fig, association=False):
     global chart_index
     chart_index += 1
     fig.update_layout(template="plotly_dark" if dark else "plotly_white", margin=dict(l=45, r=30, t=65, b=70), font=dict(size=13))
@@ -45,8 +45,31 @@ def chart(fig):
         fig.update_yaxes(ticks="outside", ticklen=12, tickcolor="rgba(0,0,0,0)", automargin=True, title_standoff=18)
         fig.update_layout(margin=dict(l=95))
     fig.update_layout(height=max(chart_height, 24 * len(fig.data[0].y) + 110) if fig.data and fig.data[0].type == "heatmap" else chart_height)
-    st.plotly_chart(fig, width="stretch", theme=None, key=f"chart_{chart_index}")
+    if association:
+        size = min(chart_width, 780)
+        fig.update_layout(width=size, height=max(520, min(size, 780)), margin=dict(l=110, r=90, t=65, b=110))
+        st.plotly_chart(fig, width="content", theme=None, key=f"chart_{chart_index}")
+    else:
+        st.plotly_chart(fig, width="stretch", theme=None, key=f"chart_{chart_index}")
 LABELS = {"feature": "Признак", "experiment_id": "Сценарий", "requested_cardinality": "Число категорий", "requested_correlation": "Заданная корреляция", "train_correlation_with_age": "Корреляция с возрастом (train)", "test_correlation_with_age": "Корреляция с возрастом (test)", "mdi": "Важность MDI", "pi_mean": "Важность PI", "mdi_oob": "Важность MDI-OOB"}
+LABELS.update({"value": "Коэффициент корреляции", "variable": "Дискретизация", "raw": "До дискретизации", "category": "После дискретизации", "test_cardinality": "Число категорий в тестовой выборке", "full_feature": "Полное название признака", "importance": "Важность", "method": "Метод"})
+for method_name, (_, prefix) in METHODS.items():
+    LABELS.update({
+        prefix + "_rank": f"Ранг ({method_name})",
+        prefix + "_rank_shift": f"Изменение рангов признаков ({method_name})",
+        prefix + "_mean_absolute_rank_shift": f"Среднее абсолютное изменение рангов ({method_name})",
+        prefix + "_spearman": f"Корреляция рангов Спирмена ({method_name})",
+    })
+CORR_NAMES = {"pearson": "Корреляция Пирсона", "spearman": "Корреляция Спирмена"}
+def association_chart(matrix, title, signed=True):
+    fig = px.imshow(matrix, zmin=-1 if signed else 0, zmax=1,
+                    color_continuous_scale="RdBu_r" if signed else "Plasma",
+                    title=title, labels={"x": "Признак", "y": "Признак", "color": "Связь"})
+    fig.update_traces(hovertemplate="Признак X: %{x}<br>Признак Y: %{y}<br>Коэффициент: %{z:.4f}<extra></extra>")
+    fig.update_layout(coloraxis_colorbar=dict(x=1.02, title="Связь"))
+    fig.update_xaxes(tickangle=-90)
+    chart(fig, association=True)
+
 def static_chart(grid):
     from io import BytesIO
     buffer = BytesIO()
@@ -85,6 +108,8 @@ def box(df, x, y, color=None):
         for col in [x, color]:
             if col and col.startswith("requested_"):
                 df[col] = df[col].map(lambda v: f"{v:g}" if pd.notna(v) else "—")
+        if color == "variable":
+            df[color] = df[color].map(lambda v: LABELS.get(v, v))
         if backend == "Seaborn catplot":
             grid = categorical_box(df, x, y, hue=color)
             if color and grid.legend:
@@ -179,11 +204,11 @@ with tabs[5]:
                     records.append(dict(experiment_id=row.experiment_id, repeat_id=row.repeat_id, split=part, method=method, raw=x.age.corr(z, method=method), category=row[f"{part}_{suffix}"]))
         corr = pd.DataFrame(records)
         st.subheader("Корреляции до и после дискретизации")
-        st.dataframe(corr.groupby(["experiment_id", "split", "method"])[["raw", "category"]].mean())
+        st.dataframe(corr.groupby(["experiment_id", "split", "method"])[["raw", "category"]].mean().rename(columns=LABELS))
         for part in ["train", "test"]:
             for method in ["pearson", "spearman"]:
                 subset = corr[(corr.split == part) & (corr.method == method)]
-                st.markdown(f"**{part}: {method}**")
+                st.markdown(f"**{CORR_NAMES[method]} — {part}**")
                 box(subset.melt(id_vars=["experiment_id", "repeat_id"], value_vars=["raw", "category"]), "experiment_id", "value", "variable")
         box(u, "experiment_id", "test_cardinality")
         st.caption("Кардинальность и измеряемая связь меняются одновременно; чистый причинный эффект кардинальности не изолирован.")
@@ -243,12 +268,12 @@ with tabs[7]:
             raw_train, raw_test = raw_nonlinear(base_train, base_test, int(row.requested_cardinality), int(row.model_seed))
             chart(px.scatter(x.assign(raw=raw_train if split == "train" else raw_test), x="age", y="raw", title="До дискретизации"))
         for method in ["pearson", "spearman"]:
-            chart(px.imshow(x.corr(method=method, numeric_only=True), zmin=-1, zmax=1, color_continuous_scale="RdBu_r", title=method))
+            association_chart(x.corr(method=method, numeric_only=True), CORR_NAMES[method])
         matrix = None
         try:
             import phik
             matrix = x.phik_matrix(interval_cols=[c for c in x.select_dtypes("number") if c in {"age", "trestbps", "chol", "thalach", "oldpeak"}])
-            chart(px.imshow(matrix, zmin=0, zmax=1, title="Phi_K"))
+            association_chart(matrix, "Phi_K — сила связи признаков", signed=False)
         except (ImportError, ValueError) as exc:
             st.warning(f"Phi_K недоступен: {exc}")
         st.caption("Phi_K измеряет силу связи от 0 до 1, включая нелинейные зависимости; знак направления не показывает.")
