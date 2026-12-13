@@ -29,14 +29,22 @@ if b.empty or not methods:
     st.warning("Выберите хотя бы один эксперимент, повтор и метод.")
     st.stop()
 st.caption(f"Выбрано запусков: {len(b)}. Один запуск — один сценарий и один повтор.")
+chart_index = 0
 def chart(fig):
-    st.plotly_chart(fig, use_container_width=True)
+    global chart_index
+    chart_index += 1
+    st.plotly_chart(fig, use_container_width=True, key=f"chart_{chart_index}")
 def box(df, x, y, color=None):
     if df.empty or df[y].dropna().empty:
         st.info("Нет данных для выбранных фильтров.")
     else:
-        chart(px.box(df, x=x, y=y, color=color, points="all"))
-        st.caption("Линия внутри коробки — медиана, коробка — центральные 50% наблюдений; точки — отдельные запуски.")
+        df = df.dropna(subset=[y]).copy()
+        for col in [x, color]:
+            if col and col.startswith("requested_"):
+                df[col] = df[col].astype(str)
+        chart(px.box(df, x=x, y=y, color=color, points="all", title=y))
+        st.caption(f"Медиана выбранных значений: {df[y].median():.4f}; число наблюдений: {len(df)}.")
+        st.caption("Линия внутри коробки — медиана, коробка — центральные 50% наблюдений; точки — отдельные наблюдения (запуски или признаки в запусках).")
 tabs = st.tabs(["Качество", "Важность", "Корреляция", "Шум", "Ранги", "Нелинейность", "Тепловые карты", "Связи признаков"])
 with tabs[0]:
     box(b, "experiment_id", metric)
@@ -108,7 +116,7 @@ with tabs[7]:
             chart(px.imshow(x.corr(method=method, numeric_only=True), zmin=-1, zmax=1, color_continuous_scale="RdBu_r", title=method))
         try:
             import phik
-            matrix = x.phik_matrix(interval_cols=[c for c in x.select_dtypes("number") if x[c].nunique() > 10])
+            matrix = x.phik_matrix(interval_cols=[c for c in x.select_dtypes("number") if c in {"age", "trestbps", "chol", "thalach", "oldpeak"}])
             chart(px.imshow(matrix, zmin=0, zmax=1, title="Phi_K"))
         except (ImportError, ValueError) as exc:
             st.warning(f"Phi_K недоступен: {exc}")

@@ -1,21 +1,19 @@
-﻿# Feature Importance Bias Lab
+# Feature Importance Bias Lab
 
-Исследование смещений (bias) в оценке важности признаков для Random Forest.
+Исследование смещения оценок важности признаков Random Forest на Cleveland.
 
-Интерактивные результаты Cleveland доступны через `python -m streamlit run app.py`.
-См. [описание графиков и команды воспроизведения](visualizations/README.md).
+## Запуск
+```bash
+pip install -r requirements.txt
+python -m streamlit run app.py
+```
+Запускайте из папки feature-importance-bias-lab.
 
-## Методы
-- Mean Decrease Impurity (MDI)
-- Permutation Importance
-- MDI Out-of-Bag
+## Проверка
+```bash
+python -m unittest discover -s tests -p 'test_frontend*.py'
+```
 
-## Структура
-- data/raw/ — исходные датасеты
-- data/processed/ — обработанные данные
-- 
-otebooks/ — EDA и эксперименты
-- src/ — модули (генерация данных, модели, метрики)
-- experiments/ — результаты (results.csv)
-- isualizations/ — графики
-- pp.py — точка входа
+[Инструкция](FRONTEND.md) · [Выводы](visualizations/FINDINGS.md)
+
+Данные: 16 сценариев, 5 повторов, MDI, PI, MDI-OOB. Старый results.csv сохранён для воспроизводимости. Графики строятся динамически, HTML-экспорты не хранятся в Git.
