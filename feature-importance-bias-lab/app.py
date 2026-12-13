@@ -2,7 +2,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 import plotly.express as px
-from visualizations.feature_tables import feature_tables
+from visualizations.feature_tables import feature_tables, raw_nonlinear
 
 ROOT = Path(__file__).resolve().parent
 METHODS = {"MDI": ("mdi", "mdi"), "PI": ("pi_mean", "pi"), "MDI-OOB": ("mdi_oob", "mdi_oob")}
@@ -80,12 +80,44 @@ with tabs[4]:
     st.caption("Средний абсолютный сдвиг показывает нестабильность рангов относительно парного E00; Spearman около 1 означает сохранение порядка. Положительный сдвиг ранга означает ухудшение позиции.")
 with tabs[5]:
     u = b[b.experiment_id.str.startswith("U")]
-    for col in ["train_correlation_with_age", "train_spearman_with_age", "test_correlation_with_age", "test_spearman_with_age"]:
-        box(u, "experiment_id", col)
-    for m in methods:
-        st.subheader(m)
-        box(a[(a.feature == a.configuration) & a.experiment_id.str.startswith("U")], "experiment_id", METHODS[m][0])
-    st.caption("U01–U03 моделируют нелинейную U-образную зависимость. Малые Pearson и Spearman не исключают такой связи.")
+    ua = a[a.experiment_id.str.startswith("U")]
+    added = ua[ua.feature == ua.configuration]
+    st.markdown("Квадратичный признак возраста с шумом, затем квантильная дискретизация до 2, 10 и 50 категорий. Границы обучаются только на train.")
+    if not u.empty:
+        base = ROOT / "data/processed/experiments/E00"
+        train, test = (pd.read_csv(base / f"X_{part}.csv") for part in ("train", "test"))
+        records = []
+        for _, row in u.iterrows():
+            raw_train, raw_test = raw_nonlinear(train, test, int(row.requested_cardinality), int(row.model_seed))
+            for part, x, z in [("train", train, raw_train), ("test", test, raw_test)]:
+                for method, suffix in [("pearson", "correlation_with_age"), ("spearman", "spearman_with_age")]:
+                    records.append(dict(experiment_id=row.experiment_id, repeat_id=row.repeat_id, split=part, method=method, raw=x.age.corr(z, method=method), category=row[f"{part}_{suffix}"]))
+        corr = pd.DataFrame(records)
+        st.subheader("Корреляции до и после дискретизации")
+        st.dataframe(corr.groupby(["experiment_id", "split", "method"])[["raw", "category"]].mean())
+        for part in ["train", "test"]:
+            for method in ["pearson", "spearman"]:
+                subset = corr[(corr.split == part) & (corr.method == method)]
+                chart(px.box(subset.melt(id_vars=["experiment_id", "repeat_id"], value_vars=["raw", "category"]), x="experiment_id", y="value", color="variable", points="all", title=f"{part}: {method}"))
+        box(u, "experiment_id", "test_cardinality")
+        st.caption("Кардинальность и измеряемая связь меняются одновременно; чистый причинный эффект кардинальности не изолирован.")
+        for m in methods:
+            score, prefix = METHODS[m]
+            st.subheader(m)
+            box(added, "requested_cardinality", score)
+            box(added, "experiment_id", prefix + "_rank")
+            st.dataframe(added.groupby("experiment_id")[[score, prefix + "_rank"]].agg(["mean", "std"]))
+            box(u, "experiment_id", prefix + "_mean_absolute_rank_shift")
+            box(u, "experiment_id", prefix + "_spearman")
+            original = ua.dropna(subset=[prefix + "_rank_shift"]).copy()
+            original["absolute_importance_change"] = original[prefix + "_importance_shift"].abs()
+            st.dataframe(original.groupby("experiment_id")["absolute_importance_change"].mean())
+            matrix = original.pivot_table(index="experiment_id", columns="feature", values=prefix + "_rank_shift", aggfunc="mean")
+            if not matrix.empty:
+                chart(px.imshow(matrix, aspect="auto", color_continuous_scale="RdBu_r", color_continuous_midpoint=0, title=f"{m}: сдвиг рангов исходных признаков"))
+        st.caption("Полный анализ пяти повторов: MDI синтетического признака растёт, PI и MDI-OOB близки к нулю. PI имеет наибольший MARS, но монотонного роста MARS для всех методов нет. Шкалы важности различаются.")
+    else:
+        st.info("Выберите U01–U03.")
 with tabs[6]:
     for m in methods:
         score, prefix = METHODS[m]
@@ -111,7 +143,10 @@ with tabs[7]:
             st.stop()
         x = train if split == "train" else test
         if scenario.startswith("U"):
-            chart(px.scatter(x, x="age", y=row["configuration"], title="U-образная зависимость"))
+            chart(px.scatter(x, x="age", y=row["configuration"], title="После дискретизации"))
+            base_train, base_test = (pd.read_csv(ROOT / "data/processed/experiments/E00" / f"X_{part}.csv") for part in ("train", "test"))
+            raw_train, raw_test = raw_nonlinear(base_train, base_test, int(row.requested_cardinality), int(row.model_seed))
+            chart(px.scatter(x.assign(raw=raw_train if split == "train" else raw_test), x="age", y="raw", title="До дискретизации"))
         for method in ["pearson", "spearman"]:
             chart(px.imshow(x.corr(method=method, numeric_only=True), zmin=-1, zmax=1, color_continuous_scale="RdBu_r", title=method))
         try:

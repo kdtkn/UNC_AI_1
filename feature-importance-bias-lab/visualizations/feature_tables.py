@@ -61,3 +61,8 @@ def feature_tables(root, row):
             if not np.isclose(params[key], row[key], equal_nan=True):
                 raise ValueError(f"Reconstructed {key} differs from ML results")
     return data[0], data[2]
+
+def raw_nonlinear(train, test, cardinality, seed):
+    rng = np.random.default_rng(np.random.SeedSequence([seed, cardinality]))
+    center, scale = train["age"].median(), train["age"].std()
+    return tuple(((x["age"] - center) / scale)**2 + rng.normal(0, 0.05, len(x)) for x in (train, test))
