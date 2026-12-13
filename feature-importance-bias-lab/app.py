@@ -29,7 +29,7 @@ backend = st.sidebar.radio("Визуализация boxplot", ["Plotly", "Seabo
 theme = st.sidebar.radio("Оформление графиков", ["Светлое", "Тёмное"])
 dark = theme == "Тёмное"
 chart_width = st.sidebar.slider("Максимальная ширина графика (px)", 500, 1400, 900, 100)
-chart_height = st.sidebar.slider("Высота интерактивного графика (px)", 300, 800, 450, 50)
+chart_height = st.sidebar.slider("Высота интерактивного графика (px)", 400, 900, 600, 50)
 a = a[a.experiment_id.isin(ids) & a.repeat_id.isin(repeats)]
 b = b[b.experiment_id.isin(ids) & b.repeat_id.isin(repeats)]
 if b.empty or not methods:
@@ -44,10 +44,10 @@ def chart(fig, association=False):
     if fig.data and fig.data[0].type == "heatmap":
         fig.update_yaxes(ticks="outside", ticklen=12, tickcolor="rgba(0,0,0,0)", automargin=True, title_standoff=18)
         fig.update_layout(margin=dict(l=95))
-    fig.update_layout(height=max(chart_height, 24 * len(fig.data[0].y) + 110) if fig.data and fig.data[0].type == "heatmap" else chart_height)
+    fig.update_layout(height=chart_height)
     if association:
         size = min(chart_width, 780)
-        fig.update_layout(width=size, height=max(520, min(size, 780)), margin=dict(l=110, r=90, t=65, b=110))
+        fig.update_layout(width=size, height=chart_height, margin=dict(l=110, r=90, t=55, b=85))
         st.plotly_chart(fig, width="content", theme=None, key=f"chart_{chart_index}")
     else:
         st.plotly_chart(fig, width="stretch", theme=None, key=f"chart_{chart_index}")
@@ -129,7 +129,6 @@ def box(df, x, y, color=None):
             fig = px.box(df, x=x, y=y, color=color, points="all", title=LABELS.get(y, y), labels=LABELS, hover_data=["full_feature"] if x == "feature" else None)
             if df[x].nunique() > 8:
                 fig.update_xaxes(tickangle=-45)
-                fig.update_layout(height=520)
             if y in {"pi_mean", "mdi_oob"}:
                 fig.add_hline(y=0, line_dash="dash", line_color="gray")
             chart(fig)
