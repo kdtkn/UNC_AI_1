@@ -11,3 +11,5 @@ streamlit run app.py
 
 Проверка: `python -m unittest discover -s tests -p 'test_frontend_data.py'`.
 Выводы: `visualizations/FINDINGS.md`.
+
+В боковой панели выберите Plotly или Seaborn catplot. Catplot строит boxplot по тем же фильтрам; для U01–U03 предусмотрены отдельные панели методов с независимыми шкалами. Scatter и тепловые карты остаются Plotly.

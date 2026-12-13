@@ -1,5 +1,3 @@
 # Визуализации
 
-Актуальные графики строятся в app.py через Streamlit и Plotly. См. ../FRONTEND.md и FINDINGS.md. Старые HTML и скрипты экспорта сохранены в резервной ветке backup/Frontend-Developer.
-
-Capyplot: поиск по точному названию не позволил установить конкретный пакет. Не добавляем неподтверждённую зависимость. Возможно, имелся в виду seaborn.catplot; это требует уточнения автора ТЗ.
+Plotly — интерактивные графики и матрицы. Seaborn catplot — категориальные boxplot с выбором в боковой панели. Catplot выбран вместо неоднозначного Copyplot по согласованию с Frontend Developer. См. ../FRONTEND.md и FINDINGS.md.

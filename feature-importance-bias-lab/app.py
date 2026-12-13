@@ -2,6 +2,8 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 import plotly.express as px
+import matplotlib.pyplot as plt
+from visualizations.categorical import categorical_box
 from visualizations.feature_tables import feature_tables, raw_nonlinear
 
 ROOT = Path(__file__).resolve().parent
@@ -23,6 +25,7 @@ ids = st.sidebar.multiselect("Эксперименты", sorted(b.experiment_id.
 repeats = st.sidebar.multiselect("Повторы", sorted(b.repeat_id.unique()), default=sorted(b.repeat_id.unique()))
 methods = st.sidebar.multiselect("Методы", list(METHODS), default=list(METHODS))
 metric = st.sidebar.selectbox("Метрика качества", METRICS)
+backend = st.sidebar.radio("Визуализация boxplot", ["Plotly", "Seaborn catplot"])
 a = a[a.experiment_id.isin(ids) & a.repeat_id.isin(repeats)]
 b = b[b.experiment_id.isin(ids) & b.repeat_id.isin(repeats)]
 if b.empty or not methods:
@@ -42,7 +45,12 @@ def box(df, x, y, color=None):
         for col in [x, color]:
             if col and col.startswith("requested_"):
                 df[col] = df[col].astype(str)
-        chart(px.box(df, x=x, y=y, color=color, points="all", title=y))
+        if backend == "Seaborn catplot":
+            grid = categorical_box(df, x, y, hue=color)
+            st.pyplot(grid.figure)
+            plt.close(grid.figure)
+        else:
+            chart(px.box(df, x=x, y=y, color=color, points="all", title=y))
         st.caption(f"Медиана выбранных значений: {df[y].median():.4f}; число наблюдений: {len(df)}.")
         st.caption("Линия внутри коробки — медиана, коробка — центральные 50% наблюдений; точки — отдельные наблюдения (запуски или признаки в запусках).")
 tabs = st.tabs(["Качество", "Важность", "Корреляция", "Шум", "Ранги", "Нелинейность", "Тепловые карты", "Связи признаков"])
@@ -98,9 +106,16 @@ with tabs[5]:
         for part in ["train", "test"]:
             for method in ["pearson", "spearman"]:
                 subset = corr[(corr.split == part) & (corr.method == method)]
-                chart(px.box(subset.melt(id_vars=["experiment_id", "repeat_id"], value_vars=["raw", "category"]), x="experiment_id", y="value", color="variable", points="all", title=f"{part}: {method}"))
+                st.markdown(f"**{part}: {method}**")
+                box(subset.melt(id_vars=["experiment_id", "repeat_id"], value_vars=["raw", "category"]), "experiment_id", "value", "variable")
         box(u, "experiment_id", "test_cardinality")
         st.caption("Кардинальность и измеряемая связь меняются одновременно; чистый причинный эффект кардинальности не изолирован.")
+        if backend == "Seaborn catplot" and not added.empty:
+            long = added.melt(id_vars=["requested_cardinality", "repeat_id"], value_vars=[METHODS[m][0] for m in methods], var_name="method", value_name="importance")
+            long["method"] = long["method"].map({METHODS[m][0]: m for m in methods})
+            grid = categorical_box(long, "requested_cardinality", "importance", col="method")
+            st.pyplot(grid.figure)
+            plt.close(grid.figure)
         for m in methods:
             score, prefix = METHODS[m]
             st.subheader(m)
