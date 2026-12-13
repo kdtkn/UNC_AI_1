@@ -36,6 +36,7 @@ chart_index = 0
 def chart(fig):
     global chart_index
     chart_index += 1
+    fig.update_layout(template="plotly_white", margin=dict(l=45, r=30, t=65, b=70), font=dict(size=13))
     st.plotly_chart(fig, use_container_width=True, key=f"chart_{chart_index}")
 def box(df, x, y, color=None):
     if df.empty or df[y].dropna().empty:
@@ -50,7 +51,11 @@ def box(df, x, y, color=None):
             st.pyplot(grid.figure)
             plt.close(grid.figure)
         else:
-            chart(px.box(df, x=x, y=y, color=color, points="all", title=y))
+            fig = px.box(df, x=x, y=y, color=color, points="all", title=y)
+            if df[x].nunique() > 8:
+                fig.update_xaxes(tickangle=-45)
+                fig.update_layout(height=520)
+            chart(fig)
         st.caption(f"Медиана выбранных значений: {df[y].median():.4f}; число наблюдений: {len(df)}.")
         st.caption("Линия внутри коробки — медиана, коробка — центральные 50% наблюдений; точки — отдельные наблюдения (запуски или признаки в запусках).")
 tabs = st.tabs(["Качество", "Важность", "Корреляция", "Шум", "Ранги", "Нелинейность", "Тепловые карты", "Связи признаков"])
