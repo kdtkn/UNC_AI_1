@@ -106,7 +106,6 @@ def run_experiments(data_dir=PROCESSED_DATA_DIR, *, seed=42, nonlinear=False):
         for index, cardinality in enumerate(CARDINALITIES, 1):
             experiment_id = f"U{index:02}"
             parameters, data = nonlinear_experiment(baseline, cardinality, seed)
-            parameters.update(age_diagnostics(data, parameters['configuration']))
             results.append(evaluate_experiment(
                 experiment_id, {"dataset": metadata["dataset"], **parameters}, *data, seed=seed
             ))
