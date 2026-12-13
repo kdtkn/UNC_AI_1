@@ -5,6 +5,7 @@ from tempfile import NamedTemporaryFile
 
 import numpy as np
 import pandas as pd
+from .correlation_metrics import age_diagnostics
 
 from .prepare_heart_disease import (
     CARDINALITIES, _apply_quantile_boundaries, _fit_quantile_boundaries,
@@ -100,6 +101,7 @@ def run_experiments(data_dir=PROCESSED_DATA_DIR, *, seed=42, nonlinear=False):
                 train_correlation_with_age=summary.get("train_achieved_correlation", summary.get("train_correlation_with_age")),
                 test_correlation_with_age=summary.get("test_achieved_correlation", summary.get("test_correlation_with_age")),
             )
+            parameters.update(age_diagnostics(data, extra_feature))
         results.append(evaluate_experiment(
             experiment_id, {**parameters, "dependency_type": dependency}, *data, seed=seed
         ))
@@ -109,6 +111,7 @@ def run_experiments(data_dir=PROCESSED_DATA_DIR, *, seed=42, nonlinear=False):
         for index, cardinality in enumerate(CARDINALITIES, 1):
             experiment_id = f"U{index:02}"
             parameters, data = nonlinear_experiment(baseline, cardinality, seed)
+            parameters.update(age_diagnostics(data, parameters['configuration']))
             results.append(evaluate_experiment(
                 experiment_id, {"dataset": metadata["dataset"], **parameters}, *data, seed=seed
             ))
