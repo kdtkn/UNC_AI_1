@@ -41,6 +41,9 @@ def chart(fig):
     global chart_index
     chart_index += 1
     fig.update_layout(template="plotly_dark" if dark else "plotly_white", margin=dict(l=45, r=30, t=65, b=70), font=dict(size=13))
+    if fig.data and fig.data[0].type == "heatmap":
+        fig.update_yaxes(ticks="outside", ticklen=12, tickcolor="rgba(0,0,0,0)", automargin=True, title_standoff=18)
+        fig.update_layout(margin=dict(l=95))
     fig.update_layout(height=max(chart_height, 24 * len(fig.data[0].y) + 110) if fig.data and fig.data[0].type == "heatmap" else chart_height)
     st.plotly_chart(fig, width="stretch", theme=None, key=f"chart_{chart_index}")
 LABELS = {"feature": "Признак", "experiment_id": "Сценарий", "requested_cardinality": "Число категорий", "requested_correlation": "Заданная корреляция", "train_correlation_with_age": "Корреляция с возрастом (train)", "test_correlation_with_age": "Корреляция с возрастом (test)", "mdi": "Важность MDI", "pi_mean": "Важность PI", "mdi_oob": "Важность MDI-OOB"}
