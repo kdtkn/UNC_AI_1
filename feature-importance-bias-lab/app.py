@@ -26,6 +26,8 @@ repeats = st.sidebar.multiselect("Повторы", sorted(b.repeat_id.unique()),
 methods = st.sidebar.multiselect("Методы", list(METHODS), default=list(METHODS))
 metric = st.sidebar.selectbox("Метрика качества", METRICS)
 backend = st.sidebar.radio("Визуализация boxplot", ["Plotly", "Seaborn catplot"])
+chart_width = st.sidebar.slider("Максимальная ширина графика (px)", 500, 1400, 900, 100)
+chart_height = st.sidebar.slider("Высота интерактивного графика (px)", 300, 800, 450, 50)
 a = a[a.experiment_id.isin(ids) & a.repeat_id.isin(repeats)]
 b = b[b.experiment_id.isin(ids) & b.repeat_id.isin(repeats)]
 if b.empty or not methods:
@@ -37,7 +39,16 @@ def chart(fig):
     global chart_index
     chart_index += 1
     fig.update_layout(template="plotly_white", margin=dict(l=45, r=30, t=65, b=70), font=dict(size=13))
+    fig.update_layout(height=chart_height)
     st.plotly_chart(fig, use_container_width=True, key=f"chart_{chart_index}")
+LABELS = {"feature": "Признак", "experiment_id": "Сценарий", "requested_cardinality": "Число категорий", "requested_correlation": "Заданная корреляция", "train_correlation_with_age": "Корреляция с возрастом (train)", "test_correlation_with_age": "Корреляция с возрастом (test)", "mdi": "Важность MDI", "pi_mean": "Важность PI", "mdi_oob": "Важность MDI-OOB"}
+def static_chart(grid):
+    from io import BytesIO
+    buffer = BytesIO()
+    grid.figure.savefig(buffer, format="png", dpi=130, bbox_inches="tight")
+    st.image(buffer.getvalue(), width=chart_width)
+    plt.close(grid.figure)
+
 def box(df, x, y, color=None):
     if df.empty or df[y].dropna().empty:
         st.info("Нет данных для выбранных фильтров.")
@@ -45,19 +56,27 @@ def box(df, x, y, color=None):
         df = df.dropna(subset=[y]).copy()
         for col in [x, color]:
             if col and col.startswith("requested_"):
-                df[col] = df[col].astype(str)
+                df[col] = df[col].map(lambda v: f"{v:g}" if pd.notna(v) else "—")
         if backend == "Seaborn catplot":
             grid = categorical_box(df, x, y, hue=color)
-            st.pyplot(grid.figure)
-            plt.close(grid.figure)
+            grid.set_axis_labels(LABELS.get(x, x), LABELS.get(y, y))
+            if y in {"pi_mean", "mdi_oob"}:
+                for ax in grid.axes.flat:
+                    ax.axhline(0, color="gray", linestyle="--", linewidth=1)
+            static_chart(grid)
         else:
-            fig = px.box(df, x=x, y=y, color=color, points="all", title=y)
+            fig = px.box(df, x=x, y=y, color=color, points="all", title=LABELS.get(y, y), labels=LABELS)
             if df[x].nunique() > 8:
                 fig.update_xaxes(tickangle=-45)
                 fig.update_layout(height=520)
+            if y in {"pi_mean", "mdi_oob"}:
+                fig.add_hline(y=0, line_dash="dash", line_color="gray")
             chart(fig)
         st.caption(f"Медиана выбранных значений: {df[y].median():.4f}; число наблюдений: {len(df)}.")
-        st.caption("Линия внутри коробки — медиана, коробка — центральные 50% наблюдений; точки — отдельные наблюдения (запуски или признаки в запусках).")
+        if backend == "Seaborn catplot":
+            st.caption("Линия — медиана, коробка — центральные 50%, зелёный треугольник — среднее, отдельные кружки — потенциальные выбросы.")
+        else:
+            st.caption("Линия — медиана, коробка — центральные 50%, точки — отдельные наблюдения.")
 tabs = st.tabs(["Качество", "Важность", "Корреляция", "Шум", "Ранги", "Нелинейность", "Тепловые карты", "Связи признаков"])
 with tabs[0]:
     box(b, "experiment_id", metric)
@@ -69,7 +88,16 @@ with tabs[1]:
     for m in methods:
         score, prefix = METHODS[m]
         st.subheader(m)
-        box(a, "feature", score)
+        original = a[a.feature != a.configuration]
+        synthetic = a[a.feature == a.configuration]
+        st.markdown("**Исходные признаки**")
+        box(original, "feature", score)
+        st.markdown("**Синтетические признаки**")
+        box(synthetic, "feature", score)
+        st.dataframe(a.groupby("feature")[score].agg(["median", "mean", "count"]).sort_values("median", ascending=False))
+        if not a[score].dropna().empty:
+            medians = a.groupby("feature")[score].median().dropna().sort_values(ascending=False)
+            st.caption("Лидеры по медиане в выбранных данных: " + ", ".join(f"{name} ({value:.4f})" for name, value in medians.head(3).items()))
     st.caption("Шкалы методов различаются: сравнивайте значения внутри одного метода.")
 with tabs[2]:
     linear = b[b.dependency_type == "linear"]
@@ -127,8 +155,7 @@ with tabs[5]:
             long = added.melt(id_vars=["requested_cardinality", "repeat_id"], value_vars=[METHODS[m][0] for m in methods], var_name="method", value_name="importance")
             long["method"] = long["method"].map({METHODS[m][0]: m for m in methods})
             grid = categorical_box(long, "requested_cardinality", "importance", col="method")
-            st.pyplot(grid.figure)
-            plt.close(grid.figure)
+            static_chart(grid)
         for m in methods:
             score, prefix = METHODS[m]
             st.subheader(m)
