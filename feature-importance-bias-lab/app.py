@@ -87,6 +87,12 @@ def box(df, x, y, color=None):
             if color and grid.legend:
                 grid.legend.set_title(LABELS.get(color, color))
             grid.set_axis_labels(LABELS.get(x, x), LABELS.get(y, y))
+            if x == "feature" and df[x].nunique() > 8:
+                for ax in grid.axes.flat:
+                    ax.tick_params(axis="x", labelrotation=90, labelsize=9)
+                    for label in ax.get_xticklabels():
+                        label.set_horizontalalignment("center")
+                grid.figure.tight_layout()
             if y in {"pi_mean", "mdi_oob"}:
                 for ax in grid.axes.flat:
                     ax.axhline(0, color="gray", linestyle="--", linewidth=1)
