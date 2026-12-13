@@ -124,7 +124,7 @@ with tabs[5]:
             st.dataframe(added.groupby("experiment_id")[[score, prefix + "_rank"]].agg(["mean", "std"]))
             box(u, "experiment_id", prefix + "_mean_absolute_rank_shift")
             box(u, "experiment_id", prefix + "_spearman")
-            original = ua.dropna(subset=[prefix + "_rank_shift"]).copy()
+            original = ua[(ua.feature != ua.configuration) & ua[prefix + "_rank_shift"].notna()].copy()
             original["absolute_importance_change"] = original[prefix + "_importance_shift"].abs()
             st.dataframe(original.groupby("experiment_id")["absolute_importance_change"].mean())
             matrix = original.pivot_table(index="experiment_id", columns="feature", values=prefix + "_rank_shift", aggfunc="mean")
@@ -143,7 +143,7 @@ with tabs[6]:
                 chart(px.imshow(matrix, aspect="auto", color_continuous_scale="RdBu_r" if col.endswith("shift") else "Viridis", color_continuous_midpoint=0 if col.endswith("shift") else None, title=col))
     st.caption("Ячейка — среднее по выбранным повторам; отсутствующие значения не заменяются нулями.")
 with tabs[7]:
-    st.caption("Матрицы рассчитаны по исходным признакам. Для U-сценариев таблицы воспроизводятся по алгоритму ML Engineer с выбранным seed.")
+    st.caption("Для U-сценариев таблицы воспроизводятся с выбранным seed. Для E/N используются фиксированные сохранённые таблицы; выбор повтора не меняет эти таблицы.")
     available = sorted(b.experiment_id.unique())
     if available:
         scenario = st.selectbox("Сценарий с сохранённой таблицей", available)
