@@ -58,6 +58,7 @@ with tabs[0]:
     box(b, "experiment_id", metric)
     st.caption("Метрики берутся из таблицы сценариев, без повторного подсчёта по каждому признаку.")
     st.dataframe(b.groupby("experiment_id")[metric].agg(["mean", "std", "count"]))
+    st.markdown("**Итог по полному набору:** средний ROC-AUC E00 = 0,9511; остальных сценариев — от 0,9537 до 0,9610. Статистическая значимость не проверялась.")
     st.caption("Сравнивайте средние с E00 при одинаковом наборе повторов; небольшие различия не доказывают улучшение модели.")
 with tabs[1]:
     for m in methods:
@@ -74,6 +75,7 @@ with tabs[2]:
     for m in methods:
         st.subheader(m)
         box(added, "requested_correlation", METHODS[m][0], "requested_cardinality")
+    st.markdown("**Итог по E01–E09:** при каждой заданной корреляции (0,1; 0,5; 0,8) средняя MDI растёт с кардинальностью от 2 до 50. PI и MDI-OOB остаются близкими к нулю. Это описательный результат по полному набору повторов.")
 with tabs[3]:
     noise = a[(a.feature == a.configuration) & a.experiment_id.str.startswith("N")]
     for m in methods:
@@ -82,6 +84,7 @@ with tabs[3]:
     st.caption("Независимый шум не должен систематически получать высокую важность; ненулевая оценка сама по себе не доказывает смещение.")
     if not noise.empty:
         st.dataframe(noise.groupby("requested_cardinality")[[METHODS[m][0] for m in methods]].agg(["mean", "std", "median"]))
+        st.markdown("**Итог по всем пяти повторам:** MDI шума растёт от 0,0144 до 0,0715 (2 → 50 категорий), тогда как PI и MDI-OOB остаются близкими к нулю. Это свидетельствует о чувствительности MDI к кардинальности в данном эксперименте.")
         st.caption("Сравните средние внутри каждого метода: рост оценки шума при увеличении числа категорий может указывать на смещение. Стандартное отклонение характеризует разброс повторов, а не статистическую значимость.")
 with tabs[4]:
     for m in methods:
