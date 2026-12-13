@@ -6,3 +6,4 @@ __pycache__/
 .venv/
 venv/
 visualizations/exported-charts/
+experiments/scenario_results_enriched.csv
