@@ -18,4 +18,5 @@ class VisualCoverageTests(unittest.TestCase):
         at.run()
         self.assertFalse(at.exception)
         self.assertFalse(at.error)
-        self.assertGreater(len(at.get("imgs")), 0)
+        images = at.get("image") + at.get("imgs")
+        self.assertGreater(len(images), 0, "Catplot must emit image elements")
