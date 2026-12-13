@@ -2,6 +2,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 import plotly.express as px
+from visualizations.feature_tables import feature_tables
 
 ROOT = Path(__file__).resolve().parent
 METHODS = {"MDI": ("mdi", "mdi"), "PI": ("pi_mean", "pi"), "MDI-OOB": ("mdi_oob", "mdi_oob")}
@@ -87,12 +88,22 @@ with tabs[6]:
                 chart(px.imshow(matrix, aspect="auto", color_continuous_scale="RdBu_r" if col.endswith("shift") else "Viridis", color_continuous_midpoint=0 if col.endswith("shift") else None, title=col))
     st.caption("Ячейка — среднее по выбранным повторам; отсутствующие значения не заменяются нулями.")
 with tabs[7]:
-    st.caption("Матрицы рассчитаны по сохранённым обучающим или тестовым таблицам, а не по рангам важности. Фильтр повторов здесь не применяется.")
-    available = [i for i in ids if (ROOT / "data/processed/experiments" / i / "X_train.csv").exists()]
+    st.caption("Матрицы рассчитаны по исходным признакам. Для U-сценариев таблицы воспроизводятся по алгоритму ML Engineer с выбранным seed.")
+    available = sorted(b.experiment_id.unique())
     if available:
         scenario = st.selectbox("Сценарий с сохранённой таблицей", available)
         split = st.radio("Выборка", ["train", "test"], horizontal=True)
-        x = pd.read_csv(ROOT / "data/processed/experiments" / scenario / f"X_{split}.csv")
+        rows = b[b.experiment_id == scenario]
+        repeat = st.selectbox("Повтор для матрицы", sorted(rows.repeat_id.unique()))
+        row = rows[rows.repeat_id == repeat].iloc[0]
+        try:
+            train, test = feature_tables(ROOT, row)
+        except (ValueError, FileNotFoundError) as exc:
+            st.error(str(exc))
+            st.stop()
+        x = train if split == "train" else test
+        if scenario.startswith("U"):
+            chart(px.scatter(x, x="age", y=row["configuration"], title="U-образная зависимость"))
         for method in ["pearson", "spearman"]:
             chart(px.imshow(x.corr(method=method, numeric_only=True), zmin=-1, zmax=1, color_continuous_scale="RdBu_r", title=method))
         try:
@@ -103,5 +114,5 @@ with tabs[7]:
             st.warning(f"Phi_K недоступен: {exc}")
         st.caption("Phi_K измеряет силу связи от 0 до 1, включая нелинейные зависимости; знак направления не показывает.")
     else:
-        st.info("Для выбранных сценариев исходные таблицы не сохранены. Для U01–U03 Phi_K пока не рассчитан.")
+        st.info("Нет выбранных сценариев.")
 st.download_button("Скачать выбранные результаты", a.to_csv(index=False), "filtered_results.csv", "text/csv")
