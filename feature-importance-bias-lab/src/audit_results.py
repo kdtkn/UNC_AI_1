@@ -1,4 +1,6 @@
 """Verify saved Cleveland runs and refresh dependence metrics without retraining."""
+import argparse
+
 import numpy as np
 import pandas as pd
 from scipy.stats import rankdata, spearmanr
@@ -7,7 +9,7 @@ from .correlation_metrics import age_diagnostics
 from .random_forest import PROCESSED_DATA_DIR, load_experiment_data
 from .run_experiments import (
     EXPERIMENTS, PROJECT_DIR, check_augmented_data, nonlinear_experiment,
-    scenario_results, write_results,
+    add_repeat_stability, scenario_results, write_results,
 )
 
 
@@ -94,7 +96,7 @@ def refresh_dependence(table, baseline, experiments_dir):
     return updated
 
 
-def main():
+def main(*, check_only=False):
     experiments_dir = PROCESSED_DATA_DIR / "experiments"
     baseline = load_experiment_data(experiments_dir / "E00")
     output = PROJECT_DIR / "experiments"
@@ -102,15 +104,22 @@ def main():
     scenario = output / "scenario_results.csv"
     table = pd.read_csv(repeated)
     verify_ranks(table, baseline[0].columns.tolist())
+    pd.testing.assert_frame_equal(table, add_repeat_stability(table), atol=1e-10, rtol=1e-10)
     pd.testing.assert_frame_equal(
         scenario_results(table).reset_index(drop=True), pd.read_csv(scenario),
-        check_dtype=False, check_like=True,
+        check_dtype=False, check_like=True, rtol=1e-10, atol=1e-10,
     )
     updated = refresh_dependence(table, baseline, experiments_dir)
-    write_results(updated, repeated)
-    write_results(scenario_results(updated), scenario)
+    if check_only:
+        pd.testing.assert_frame_equal(table, updated, check_like=True, check_dtype=False,
+                                      atol=1e-10, rtol=1e-10)
+    else:
+        write_results(updated, repeated)
+        write_results(scenario_results(updated), scenario)
     print("Verified 80 saved runs and 240 method/scenario comparisons.")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check-only", action="store_true", help="Reject missing diagnostics without writing CSVs.")
+    main(check_only=parser.parse_args().check_only)
