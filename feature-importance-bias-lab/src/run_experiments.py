@@ -5,6 +5,7 @@ from tempfile import NamedTemporaryFile
 
 import numpy as np
 import pandas as pd
+from phik.phik import phik_matrix
 
 from .prepare_heart_disease import (
     CARDINALITIES, _apply_quantile_boundaries, _fit_quantile_boundaries,
@@ -138,14 +139,28 @@ def nonlinear_experiment(baseline, cardinality, seed):
         "train_cardinality": train[name].nunique(),
         "test_cardinality": test[name].nunique(),
     }
-    for partition, features in (("train", train), ("test", test)):
+    for partition, features, raw in (("train", train, train_values), ("test", test, test_values)):
         age, synthetic = features["age"], features[name]
         varies = age.nunique() > 1 and synthetic.nunique() > 1
         parameters[f"{partition}_correlation_with_age"] = age.corr(synthetic) if varies else np.nan
         parameters[f"{partition}_spearman_with_age"] = (
             age.corr(synthetic, method="spearman") if varies else np.nan
         )
+        parameters[f"{partition}_phik_age_synthetic_raw"] = age_phik(
+            age, raw.rename("synthetic_raw"), ["age", "synthetic_raw"]
+        )
+        parameters[f"{partition}_phik_age_synthetic_category"] = age_phik(
+            age, synthetic.rename("synthetic_category"), ["age"]
+        )
     return parameters, (train, y_train, test, y_test)
+
+
+def age_phik(age, synthetic, interval_cols):
+    if age.nunique() < 2 or synthetic.nunique() < 2:
+        return np.nan
+    pair = pd.concat([age, synthetic], axis=1)
+    matrix = phik_matrix(pair, interval_cols=interval_cols, bins=10, njobs=1)
+    return matrix.loc["age", synthetic.name]
 
 
 def run_repeats(data_dir, seeds, *, nonlinear=False):
