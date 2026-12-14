@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 470">
+<title>Сердечко танцует брейкданс</title>
+<style>
+#dance{transform-origin:250px 230px;animation:breakbeat 5s infinite}
+#legs{transform-origin:250px 300px;animation:kick 1.25s infinite}
+#eyes{transform-origin:250px 213px;animation:blink 5s infinite}
+#stars{animation:shine .625s ease-in-out infinite alternate}
+@keyframes breakbeat{
+0%{transform:translate(0,20px)}
+6%{transform:translate(-23px,9px) rotate(-13deg)}
+12%{transform:translate(0,31px) scale(1.05,.94)}
+18%{transform:translate(22px,6px) rotate(13deg)}
+25%{transform:translate(0,37px) scale(1.09,.9)}
+32%{transform:translate(-12px,-24px) rotate(-75deg)}
+39%,46%{transform:translate(-18px,2px) rotate(-126deg)}
+42%{transform:translate(-18px,5px) rotate(-126deg) scale(1,.96)}
+52%{transform:translate(0,59px) rotate(-180deg) scaleX(1)}
+57%{transform:translate(0,59px) rotate(-180deg) scaleX(.14)}
+62%{transform:translate(0,59px) rotate(-180deg) scaleX(-1)}
+67%{transform:translate(0,59px) rotate(-180deg) scaleX(-.14)}
+71%{transform:translate(0,59px) rotate(-180deg)}
+76%{transform:translate(0,-24px) rotate(-286deg)}
+80%{transform:translate(-23px,9px) rotate(-373deg)}
+81%{transform:translate(-23px,9px) rotate(-373deg)}
+87%{transform:translate(0,31px) rotate(-360deg) scale(1.05,.94)}
+93%{transform:translate(22px,6px) rotate(-347deg)}
+100%{transform:translate(0,20px) rotate(-360deg)}
+}
+@keyframes kick{0%,100%{transform:rotate(0)}25%{transform:rotate(18deg)}75%{transform:rotate(-18deg)}}
+@keyframes blink{0%,15%,18%,86%,89%,100%{transform:scaleY(1)}16%,87%{transform:scaleY(.08)}}
+@keyframes shine{to{opacity:.42}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<defs>
+<radialGradient id="red" cx=".35" cy=".2" r=".83"><stop stop-color="#ffab88"/><stop offset=".48" stop-color="#ff655e"/><stop offset=".8" stop-color="#d3294d"/><stop offset="1" stop-color="#730d3e"/></radialGradient>
+<radialGradient id="aura"><stop stop-color="#ff444e" stop-opacity=".29"/><stop offset="1" stop-color="#ff3148" stop-opacity="0"/></radialGradient>
+<linearGradient id="glove" x2="0" y2="1"><stop stop-color="#fff9e8"/><stop offset=".7" stop-color="#ffe4d5"/><stop offset="1" stop-color="#f19aa6"/></linearGradient>
+<pattern id="dot" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".85" fill="#ffd7b4"/></pattern>
+<path id="heart" d="M250 158 C183 66 64 169 170 269 Q203 300 239 321 Q250 328 261 321 Q297 300 330 269 C436 169 317 66 250 158Z"/>
+<path id="star" d="M0 -16Q1 -1 12 0Q1 1 0 16Q-1 1 -12 0Q-1 -1 0 -16" fill="#ffb799"/>
+<g id="arm">
+<path d="M162 239 Q102 263 92 200" stroke="#ff796a" stroke-width="15" fill="none"/>
+<g transform="translate(92 198) rotate(-22)" fill="url(#glove)" stroke="#ae344e" stroke-width="2">
+<path d="M-12 5Q-25 -5 -24 -27C-24 -38 -14 -38 -11 -25L-10 -40C-9 -51 3 -50 3 -39L4 -28L8 -38C14 -48 24 -41 20 -30L15 -15C31 -31 36 -15 26 -6L12 6Z"/>
+<rect x="-16" y="1" width="32" height="11" rx="5"/>
+</g></g>
+<g id="eye"><ellipse rx="11" ry="16" fill="#300c25"/><circle cx="-3" cy="-6" r="4" fill="white"/><circle cx="4" cy="6" r="2" fill="#ffccc8"/></g>
+<g id="leg"><path d="M229 293Q221 332 197 352" fill="none" stroke="#fa7067" stroke-width="16"/>
+<path d="M215 370H156Q147 344 183 347L197 336Q223 339 215 370" fill="url(#glove)" stroke="#ae344e" stroke-width="3"/><path d="M156 362H215M181 347L188 354M189 342L196 349" stroke="#df5569" stroke-width="4"/></g>
+</defs>
+<circle cx="250" cy="234" r="233" fill="url(#aura)"/>
+<circle cx="250" cy="231" r="203" fill="none" stroke="#fd8e81" stroke-dasharray="1 6" opacity=".65"/>
+<ellipse cx="250" cy="392" rx="168" ry="22" fill="url(#aura)"/>
+<g id="stars"><use href="#star" x="85" y="106"/><use href="#star" x="416" y="327"/><use href="#star" x="385" y="72"/><use href="#star" x="54" y="300"/></g>
+<g id="dance">
+<g id="legs"><use href="#leg"/><use href="#leg" transform="translate(500) scale(-1 1)"/></g>
+<use href="#arm"/><use href="#arm" transform="translate(500) scale(-1 1)"/>
+<use href="#heart" fill="url(#red)" stroke="#ff9486" stroke-width="3"/>
+<use href="#heart" fill="url(#dot)" opacity=".34"/>
+<path d="M152 183Q160 146 193 145" fill="none" stroke="#ffe0bd" stroke-width="9" stroke-linecap="round" opacity=".8"/>
+<g fill="#c62049" opacity=".55"><ellipse cx="187" cy="237" rx="17" ry="8"/><ellipse cx="313" cy="237" rx="17" ry="8"/></g>
+<g id="eyes"><use href="#eye" x="208" y="213"/><use href="#eye" x="292" y="213"/></g>
+<path d="M230 234Q250 241 270 234C266 270 234 270 230 234" fill="#410e2a"/>
+<path d="M237 253Q250 243 263 253Q250 269 237 253" fill="#ff9a9e"/>
+</g></svg>

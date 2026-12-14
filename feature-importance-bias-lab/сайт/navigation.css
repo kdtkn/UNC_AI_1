@@ -24,8 +24,7 @@
   transform:translateY(-54%);
   width:43%;
   aspect-ratio:500/470;
-  background:url(hero-reference.png) 92% top / 256% auto no-repeat;
-  mask-image:radial-gradient(ellipse 52% 55%,black 79%,transparent 100%);
+  background:url(dancing-heart.svg) center / contain no-repeat;
   pointer-events:none;
 }
 .landing .hero h1 { font-size:clamp(2rem,4.7vw,4.5rem); font-weight:800; line-height:1.04; }
