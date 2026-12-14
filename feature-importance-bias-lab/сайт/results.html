@@ -1,20 +1,20 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Результаты · Feature Importance Bias Lab</title><link rel="icon" href="heart-icon.svg"><link rel="stylesheet" href="style.css?v=heart"><link rel="stylesheet" href="learning.css"><link rel="stylesheet" href="navigation.css?v=heart"><script defer src="common.js"></script><script defer src="laboratory.js?v=3"></script>
-<link rel="stylesheet" href="lab.css?v=3"></head>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Результаты · Feature Importance Bias Lab</title><link rel="icon" href="heart-icon.svg"><link rel="stylesheet" href="style.css?v=heart"><link rel="stylesheet" href="learning.css"><link rel="stylesheet" href="navigation.css?v=heart"><script defer src="common.js"></script><script defer src="laboratory.js?v=2"></script>
+<link rel="stylesheet" href="lab.css"></head>
 <body><a class="skip" href="#main">К содержанию</a>
 <div class="landing lab">
 <header class="landing-header"><a class="brand" href="index.html"><img class="mark" src="heart-icon.svg" alt="" width="38" height="38"><span>Feature Importance<br>Bias Lab</span></a>
-<nav id="sections" aria-label="Лаборатория">
-<a href="#map">Эксперимент</a><a href="#noise">Методы</a><a href="#compare">Результаты</a>
-<a href="#feature-chart">Данные</a></nav><a class="pill" href="about.html">Cleveland ↗</a></header>
-<main id="main"><section id="repeats">
-<p id="load-status" role="status">Загружаем результаты…</p>
-<div id="explorer" hidden></div>
-<div id="archive" hidden>
+<nav aria-label="Основное меню">
+<a href="index.html">Главная</a><a href="course.html">Обучение</a>
+<a href="results.html" aria-current="page">Результаты</a><a href="about.html">О проекте</a>
+</nav></header>
+<main id="main">
+<section id="repeats">
 <h1>Важность признаков</h1>
 <nav id="views" aria-label="Разделы результатов">
 <a href="#feature-chart">Признаки</a><a href="#rank-table">Сдвиг рангов</a>
 <a href="#heatmap">Тепловая карта</a><a href="#summary">Устойчивость</a>
 <a href="#repeat-table">Все запуски</a></nav>
+<p id="load-status" role="status">Загружаем результаты…</p>
 <div id="repeat-ui" hidden>
 <div class="controls"><label>Конфигурация<select id="run"></select></label><label>Seed<select id="seed"></select></label><label>Метод<select id="method"><option value="mdi">MDI</option><option value="pi">Permutation Importance</option><option value="mdi_oob">MDI-OOB</option></select></label></div>
 <section data-view="feature-chart" class="overview-grid">
@@ -36,7 +36,7 @@
 <section data-view="summary" hidden><h2>Устойчивость по повторам</h2><div class="table-wrap" id="summary"></div></section>
 <section data-view="repeat-table" hidden><h2>Все запуски</h2><div class="table-wrap" id="repeat-table"></div></section>
 </div>
-</div><details id="data-files"><summary>Условия эксперимента и файлы CSV</summary>
+<details id="data-files"><summary>Условия эксперимента и файлы CSV</summary>
 <p>Результаты рассчитаны заранее. На каждом из пяти запусков (seed 42–46) модель обучалась на одних и тех же 242 записях и проверялась на 61.</p>
 <p>E00 — контроль. В E01–E09 добавлен признак, связанный с возрастом, в N01–N03 — шум, в U01–U03 — нелинейная зависимость.</p>
 <p id="counts"></p>
