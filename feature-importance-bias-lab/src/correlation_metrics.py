@@ -4,7 +4,8 @@ import pandas as pd
 
 INTERVAL = {'age', 'trestbps', 'chol', 'thalach', 'oldpeak'}
 
-def associations(x, y, *, interval_x=None, interval_y=False, linear=True, with_phik=True):
+def associations(x, y, *, interval_x=False, interval_y=False, linear=True, with_phik=True):
+    """Only explicitly continuous variables are binned, regardless of cardinality."""
     pair = pd.DataFrame({'x': x, 'y': y}).dropna()
     result = dict(pearson=np.nan, spearman=np.nan, phik=np.nan, n=len(pair))
     if len(pair) < 2 or pair.nunique().min() < 2:
@@ -13,8 +14,6 @@ def associations(x, y, *, interval_x=None, interval_y=False, linear=True, with_p
         result.update(pearson=pair.x.corr(pair.y), spearman=pair.x.corr(pair.y, method='spearman'))
     if with_phik:
         import phik
-        if interval_x is None:
-            interval_x = pair.x.nunique() > 10
         intervals = (['x'] if interval_x else []) + (['y'] if interval_y else [])
         result['phik'] = pair.phik_matrix(interval_cols=intervals, bins=10, noise_correction=True, njobs=1).loc['x', 'y']
     return result
