@@ -19,6 +19,37 @@ def load():
     return a, b
 
 st.set_page_config(page_title="Feature importance bias lab", layout="wide")
+st.html("""
+<style>
+div.stApp, .stApp [data-testid="stHeader"] {background:#190314;color:#fff6e9}
+.stApp [data-testid="stSidebar"] {background:#120310;color:#fff6e9}
+.stApp :is(h1,h2,h3,p,label,[role="tab"]) {color:#fff6e9}
+.stApp [role="tab"][aria-selected="true"] {color:#ff8077}
+.stApp :is(.stDownloadButton, .stButton) button {
+    background:#ff766b;
+    color:#190314;
+    border:1px solid #ff766b;
+    border-radius:10px;
+    padding:.65rem 1.2rem;
+    font-weight:650;
+}
+.stApp :is(.stDownloadButton, .stButton) button:hover {background:#ff978b}
+.stApp :is(.stDownloadButton, .stButton) button:active {background:#ef655d}
+.stApp :is(.stDownloadButton, .stButton) button:focus-visible {
+    outline:3px solid #d6aff9;
+    outline-offset:3px;
+}
+.stApp :is(.stDownloadButton, .stButton, [role="tab"]) button p,
+.stApp [role="tab"] p {color:inherit;font-weight:inherit}
+.stApp [data-baseweb="select"] > div {background:#32172a;color:#fff6e9}
+.stApp [data-baseweb="tag"] {background:#ff766b;color:#190314}
+
+.stApp h1, .stApp h2 {letter-spacing:-.025em;line-height:1.15}
+.stApp [data-baseweb="tab-highlight"] {background:#ff766b}
+.stApp [data-testid="stPlotlyChart"] {border:1px solid #69485c;border-radius:12px;overflow:hidden}
+</style>
+""")
+st.sidebar.markdown("**Feature Importance Bias Lab**")
 st.title("Исследование смещения важности признаков")
 a, b = load()
 ids = st.sidebar.multiselect("Эксперименты", sorted(b.experiment_id.unique()), default=sorted(b.experiment_id.unique()))
@@ -26,8 +57,11 @@ repeats = st.sidebar.multiselect("Повторы", sorted(b.repeat_id.unique()),
 methods = st.sidebar.multiselect("Методы", list(METHODS), default=list(METHODS))
 metric = st.sidebar.selectbox("Метрика качества", METRICS)
 backend = st.sidebar.radio("Визуализация boxplot", ["Plotly", "Seaborn catplot"])
-theme = st.sidebar.radio("Оформление графиков", ["Светлое", "Тёмное"])
+theme = st.sidebar.radio("Оформление графиков", ["Светлое", "Тёмное"], index=1)
 dark = theme == "Тёмное"
+colors = ["#ff766b", "#d6aff9", "#ffbe93", "#8fd8c5", "#e98bbe"] if dark else px.colors.qualitative.Plotly
+signed_scale = ["#d6aff9", "#32172a", "#ff766b"] if dark else "RdBu_r"
+positive_scale = ["#32172a", "#a33961", "#ff766b", "#ffdfbd"] if dark else "Viridis"
 chart_width = st.sidebar.slider("Максимальная ширина графика (px)", 500, 1400, 900, 100)
 chart_height = st.sidebar.slider("Высота интерактивного графика (px)", 400, 900, 600, 50)
 a = a[a.experiment_id.isin(ids) & a.repeat_id.isin(repeats)]
@@ -41,6 +75,10 @@ def chart(fig, association=False):
     global chart_index
     chart_index += 1
     fig.update_layout(template="plotly_dark" if dark else "plotly_white", margin=dict(l=45, r=30, t=65, b=70), font=dict(size=13))
+    if dark:
+        fig.update_layout(paper_bgcolor="#21091b", plot_bgcolor="#21091b", font_color="#fff6e9")
+        fig.update_xaxes(gridcolor="#503248", zerolinecolor="#a58296")
+        fig.update_yaxes(gridcolor="#503248", zerolinecolor="#a58296")
     if fig.data and fig.data[0].type == "heatmap":
         fig.update_yaxes(ticks="outside", ticklen=12, tickcolor="rgba(0,0,0,0)", automargin=True, title_standoff=18)
         fig.update_layout(margin=dict(l=95))
@@ -63,7 +101,7 @@ for method_name, (_, prefix) in METHODS.items():
 CORR_NAMES = {"pearson": "Корреляция Пирсона", "spearman": "Корреляция Спирмена"}
 def association_chart(matrix, title, signed=True):
     fig = px.imshow(matrix, zmin=-1 if signed else 0, zmax=1,
-                    color_continuous_scale="RdBu_r" if signed else "Plasma",
+                    color_continuous_scale=signed_scale if signed else (positive_scale if dark else "Plasma"),
                     title=title, labels={"x": "Признак", "y": "Признак", "color": "Связь"})
     fig.update_traces(hovertemplate="Признак X: %{x}<br>Признак Y: %{y}<br>Коэффициент: %{z:.4f}<extra></extra>")
     fig.update_layout(coloraxis_colorbar=dict(x=1.02, title="Связь"))
@@ -74,13 +112,13 @@ def static_chart(grid):
     from io import BytesIO
     buffer = BytesIO()
     if dark:
-        grid.figure.set_facecolor("#171717")
+        grid.figure.set_facecolor("#21091b")
         for ax in grid.axes.flat:
-            ax.set_facecolor("#171717")
-            ax.tick_params(colors="#eeeeee")
-            ax.xaxis.label.set_color("#eeeeee")
-            ax.yaxis.label.set_color("#eeeeee")
-            ax.title.set_color("#eeeeee")
+            ax.set_facecolor("#21091b")
+            ax.tick_params(colors="#fff6e9")
+            ax.xaxis.label.set_color("#fff6e9")
+            ax.yaxis.label.set_color("#fff6e9")
+            ax.title.set_color("#fff6e9")
             for spine in ax.spines.values():
                 spine.set_color("#aaaaaa")
             for line in ax.lines:
@@ -89,7 +127,7 @@ def static_chart(grid):
                     line.set_markeredgecolor("#bbbbbb")
         for legend in grid.figure.legends:
             for label in [legend.get_title(), *legend.get_texts()]:
-                label.set_color("#eeeeee")
+                label.set_color("#fff6e9")
     grid.figure.savefig(buffer, format="png", dpi=220, bbox_inches="tight")
     st.image(buffer.getvalue(), width=chart_width)
     plt.close(grid.figure)
@@ -111,7 +149,7 @@ def box(df, x, y, color=None):
         if color == "variable":
             df[color] = df[color].map(lambda v: LABELS.get(v, v))
         if backend == "Seaborn catplot":
-            grid = categorical_box(df, x, y, hue=color)
+            grid = categorical_box(df, x, y, hue=color, colors=colors if dark else None)
             if color and grid.legend:
                 grid.legend.set_title(LABELS.get(color, color))
             grid.set_axis_labels(LABELS.get(x, x), LABELS.get(y, y))
@@ -126,7 +164,7 @@ def box(df, x, y, color=None):
                     ax.axhline(0, color="gray", linestyle="--", linewidth=1)
             static_chart(grid)
         else:
-            fig = px.box(df, x=x, y=y, color=color, points="all", title=LABELS.get(y, y), labels=LABELS, hover_data=["full_feature"] if x == "feature" else None)
+            fig = px.box(df, color_discrete_sequence=colors, x=x, y=y, color=color, points="all", title=LABELS.get(y, y), labels=LABELS, hover_data=["full_feature"] if x == "feature" else None)
             if df[x].nunique() > 8:
                 fig.update_xaxes(tickangle=-45)
             if y in {"pi_mean", "mdi_oob"}:
@@ -214,7 +252,7 @@ with tabs[5]:
         if backend == "Seaborn catplot" and not added.empty:
             long = added.melt(id_vars=["requested_cardinality", "repeat_id"], value_vars=[METHODS[m][0] for m in methods], var_name="method", value_name="importance")
             long["method"] = long["method"].map({METHODS[m][0]: m for m in methods})
-            grid = categorical_box(long, "requested_cardinality", "importance", col="method")
+            grid = categorical_box(long, "requested_cardinality", "importance", col="method", colors=colors if dark else None)
             static_chart(grid)
         for m in methods:
             score, prefix = METHODS[m]
@@ -229,7 +267,7 @@ with tabs[5]:
             st.dataframe(original.groupby("experiment_id")["absolute_importance_change"].mean())
             matrix = original.pivot_table(index="experiment_id", columns="feature", values=prefix + "_rank_shift", aggfunc="mean")
             if not matrix.empty:
-                chart(px.imshow(matrix, aspect="auto", color_continuous_scale="RdBu_r", color_continuous_midpoint=0, title=f"{m}: сдвиг рангов исходных признаков"))
+                chart(px.imshow(matrix, aspect="auto", color_continuous_scale=signed_scale, color_continuous_midpoint=0, title=f"{m}: сдвиг рангов исходных признаков"))
         st.caption("Полный анализ пяти повторов: MDI синтетического признака растёт, PI и MDI-OOB близки к нулю. PI имеет наибольший MARS, но монотонного роста MARS для всех методов нет. Шкалы важности различаются.")
     else:
         st.info("Выберите U01–U03.")
@@ -242,7 +280,7 @@ with tabs[6]:
             if not matrix.empty:
                 matrix.index = matrix.index.map(short_feature)
                 signed = col.endswith("shift") or col in {"pi_mean", "mdi_oob"}
-                fig = px.imshow(matrix, aspect="auto", color_continuous_scale="RdBu_r" if signed else "Viridis", color_continuous_midpoint=0 if signed else None, title=LABELS.get(col, col), labels={"x": "Сценарий", "y": "Признак", "color": "Среднее"})
+                fig = px.imshow(matrix, aspect="auto", color_continuous_scale=signed_scale if signed else positive_scale, color_continuous_midpoint=0 if signed else None, title=LABELS.get(col, col), labels={"x": "Сценарий", "y": "Признак", "color": "Среднее"})
                 fig.update_yaxes(dtick=1)
                 chart(fig)
     st.caption("Ячейка — среднее по выбранным повторам; пустая ячейка означает отсутствие признака или оценки. Для знаковых оценок красный — положительное значение, синий — отрицательное, белый — около нуля. Для сдвига ранга красный означает ухудшение позиции. Шкалы методов различаются.")
@@ -262,10 +300,10 @@ with tabs[7]:
             st.stop()
         x = train if split == "train" else test
         if scenario.startswith("U"):
-            chart(px.scatter(x, x="age", y=row["configuration"], title="После дискретизации"))
+            chart(px.scatter(x, color_discrete_sequence=colors, x="age", y=row["configuration"], title="После дискретизации"))
             base_train, base_test = (pd.read_csv(ROOT / "data/processed/experiments/E00" / f"X_{part}.csv") for part in ("train", "test"))
             raw_train, raw_test = raw_nonlinear(base_train, base_test, int(row.requested_cardinality), int(row.model_seed))
-            chart(px.scatter(x.assign(raw=raw_train if split == "train" else raw_test), x="age", y="raw", title="До дискретизации"))
+            chart(px.scatter(x.assign(raw=raw_train if split == "train" else raw_test), color_discrete_sequence=colors, x="age", y="raw", title="До дискретизации"))
         for method in ["pearson", "spearman"]:
             association_chart(x.corr(method=method, numeric_only=True), CORR_NAMES[method])
         matrix = None
