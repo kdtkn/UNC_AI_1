@@ -106,9 +106,7 @@ footer { padding: 8px 0 16px; }
   accent-color: #ff766b;
 }
 .sidebar { border-right: 1px solid #57364b; }
-.brand .mark {
-  content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 38'%3E%3Cpath stroke='%23ff776d' stroke-width='4' d='M5 22v14M14 16v14M23 10v14M32 3v15'/%3E%3C/svg%3E");
-}
+
 h1,h2 { letter-spacing: -.025em; line-height: 1.12; }
 .sidebar a:hover, .landing-header nav a:hover { color: #ff948c; }
 .sidebar .run-link[aria-current], .sidebar .course-nav a[aria-current],
