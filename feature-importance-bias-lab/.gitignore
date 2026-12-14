@@ -7,3 +7,4 @@ __pycache__/
 venv/
 visualizations/exported-charts/
 experiments/scenario_results_enriched.csv
+/сайт/pyodide-0.27.7/
