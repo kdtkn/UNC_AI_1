@@ -37,7 +37,7 @@ methods = st.sidebar.multiselect("Методы", list(METHODS), default=list(MET
 metric = st.sidebar.selectbox("Метрика качества", METRICS)
 backend = st.sidebar.radio("Визуализация boxplot", ["Plotly", "Seaborn catplot"])
 chart_width = st.sidebar.slider("Максимальная ширина графика (px)", 500, 1400, 900, 100)
-chart_height = st.sidebar.slider("Высота интерактивного графика (px)", 400, 900, 600, 50)
+chart_height = st.sidebar.slider("Высота графика (px)", 400, 900, 600, 50)
 a = a[a.experiment_id.isin(ids) & a.repeat_id.isin(repeats)]
 b = b[b.experiment_id.isin(ids) & b.repeat_id.isin(repeats)]
 if b.empty or not methods:
@@ -111,6 +111,7 @@ def cached_phik(x):
 def static_chart(grid):
     from io import BytesIO
     buffer = BytesIO()
+    grid.figure.set_size_inches(chart_width / 100, chart_height / 100)
     grid.figure.set_facecolor(PANEL)
     for ax in grid.axes.flat:
         ax.set_facecolor(PANEL)
@@ -128,7 +129,8 @@ def static_chart(grid):
         for label in [legend.get_title(), *legend.get_texts()]:
             label.set_color(TEXT)
     try:
-        grid.figure.savefig(buffer, format="png", dpi=150, bbox_inches="tight")
+        grid.figure.tight_layout()
+        grid.figure.savefig(buffer, format="png", dpi=150)
         st.image(buffer.getvalue(), width=chart_width)
     finally:
         plt.close(grid.figure)
