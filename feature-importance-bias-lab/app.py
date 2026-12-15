@@ -50,6 +50,9 @@ def chart(fig, association=False):
     fig.update_xaxes(gridcolor=BORDER, zerolinecolor=MUTED)
     fig.update_yaxes(gridcolor=BORDER, zerolinecolor=MUTED)
     if fig.data and fig.data[0].type == "heatmap":
+        fig.update_xaxes(showgrid=False, zeroline=False)
+        fig.update_yaxes(showgrid=False, zeroline=False)
+        fig.update_traces(xgap=1, ygap=1, selector=dict(type="heatmap"))
         fig.update_yaxes(ticks="outside", ticklen=12, tickcolor="rgba(0,0,0,0)", automargin=True, title_standoff=18)
         fig.update_layout(margin=dict(l=95))
     fig.update_layout(height=chart_height)
@@ -252,7 +255,7 @@ with tabs[6]:
                 fig = px.imshow(matrix, aspect="auto", color_continuous_scale=DIVERGING if signed else SEQUENTIAL, color_continuous_midpoint=0 if signed else None, title=LABELS.get(col, col), labels={"x": "Сценарий", "y": "Признак", "color": "Среднее"})
                 fig.update_yaxes(dtick=1)
                 chart(fig)
-    st.caption("Ячейка — среднее по выбранным повторам; пустая ячейка означает отсутствие признака или оценки. Для знаковых оценок коралловый — положительное значение, сиреневый — отрицательное, тёмный — около нуля. Для сдвига ранга коралловый означает ухудшение позиции. Шкалы методов различаются.")
+    st.caption("Ячейка — среднее по выбранным повторам; пустая ячейка означает отсутствие признака или оценки. Для знаковых оценок кораллово-малиновый — положительное значение, сиренево-фиолетовый — отрицательное, кремовый — около нуля. Для сдвига ранга кораллово-малиновый означает ухудшение позиции. Шкалы методов различаются.")
 with tabs[7]:
     st.caption("Для U-сценариев таблицы воспроизводятся с выбранным seed. Для E/N используются фиксированные сохранённые таблицы; выбор повтора не меняет эти таблицы.")
     available = sorted(b.experiment_id.unique())
