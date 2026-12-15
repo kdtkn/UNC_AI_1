@@ -131,7 +131,7 @@ def short_feature(name):
 
 def box(df, x, y, color=None):
     if df.empty or df[y].dropna().empty:
-        st.info("Нет данных для выбранных фильтров.")
+        st.warning("Нет данных для выбранных фильтров.")
     else:
         df = df.dropna(subset=[y]).copy()
         if x == "feature":
@@ -264,7 +264,7 @@ with tabs[5]:
                 chart(px.imshow(matrix, aspect="auto", color_continuous_scale=DIVERGING, color_continuous_midpoint=0, title=f"{m}: сдвиг рангов исходных признаков"))
         st.caption("Полный анализ пяти повторов: MDI синтетического признака растёт, PI и MDI-OOB близки к нулю. PI имеет наибольший MARS, но монотонного роста MARS для всех методов нет. Шкалы важности различаются.")
     else:
-        st.info("Выберите U01–U03.")
+        st.warning("Выберите U01–U03.")
 with tabs[6]:
     for m in methods:
         score, prefix = METHODS[m]
@@ -311,5 +311,5 @@ with tabs[7]:
         if scenario.startswith("U") and matrix is not None and row["configuration"] in matrix.columns and "age" in matrix.index:
             st.metric("Phi_K: age / синтетический признак", f"{matrix.loc['age', row['configuration']]:.3f}")
     else:
-        st.info("Нет выбранных сценариев.")
+        st.warning("Нет выбранных сценариев.")
 st.download_button("Скачать выбранные результаты", a.to_csv(index=False), "filtered_results.csv", "text/csv")
