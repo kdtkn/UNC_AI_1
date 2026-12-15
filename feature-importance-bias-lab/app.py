@@ -2,6 +2,8 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 import plotly.express as px
+import plotly.graph_objects as go
+import numpy as np
 import matplotlib.pyplot as plt
 from visualizations.theme import PALETTE, BG, PANEL, TEXT, MUTED, BORDER, DIVERGING, SEQUENTIAL, apply_ui
 from visualizations.categorical import categorical_box
@@ -52,7 +54,21 @@ def chart(fig, association=False):
     if fig.data and fig.data[0].type == "heatmap":
         fig.update_xaxes(showgrid=False, zeroline=False)
         fig.update_yaxes(showgrid=False, zeroline=False)
-        fig.update_traces(xgap=1, ygap=1, selector=dict(type="heatmap"))
+        fig.update_traces(xgap=1, ygap=1, hoverongaps=False, selector=dict(type="heatmap"))
+        for trace in tuple(fig.data):
+            if trace.type != "heatmap":
+                continue
+            missing = pd.isna(np.asarray(trace.z, dtype=float))
+            if missing.any():
+                fig.add_trace(go.Heatmap(
+                    x=trace.x, y=trace.y,
+                    z=np.where(missing, 1.0, np.nan),
+                    colorscale=[[0, "#493B46"], [1, "#493B46"]],
+                    zmin=0, zmax=1, showscale=False,
+                    xgap=1, ygap=1, hoverongaps=False,
+                    hovertemplate="%{x} / %{y}<br>Нет данных: признак отсутствует или оценка недоступна<extra></extra>",
+                    name="Нет данных",
+                ))
         fig.update_yaxes(ticks="outside", ticklen=12, tickcolor="rgba(0,0,0,0)", automargin=True, title_standoff=18)
         fig.update_layout(margin=dict(l=95))
     fig.update_layout(height=chart_height)
@@ -255,7 +271,7 @@ with tabs[6]:
                 fig = px.imshow(matrix, aspect="auto", color_continuous_scale=DIVERGING if signed else SEQUENTIAL, color_continuous_midpoint=0 if signed else None, title=LABELS.get(col, col), labels={"x": "Сценарий", "y": "Признак", "color": "Среднее"})
                 fig.update_yaxes(dtick=1)
                 chart(fig)
-    st.caption("Ячейка — среднее по выбранным повторам; пустая ячейка означает отсутствие признака или оценки. Для знаковых оценок кораллово-малиновый — положительное значение, сиренево-фиолетовый — отрицательное, кремовый — около нуля. Для сдвига ранга кораллово-малиновый означает ухудшение позиции. Шкалы методов различаются.")
+    st.caption("Ячейка — среднее по выбранным повторам; тёмно-серая ячейка означает отсутствие признака или оценки (не ноль). Для знаковых оценок кораллово-малиновый — положительное значение, сиренево-фиолетовый — отрицательное, пыльно-розовый — около нуля. Для сдвига ранга кораллово-малиновый означает ухудшение позиции. Шкалы методов различаются.")
 with tabs[7]:
     st.caption("Для U-сценариев таблицы воспроизводятся с выбранным seed. Для E/N используются фиксированные сохранённые таблицы; выбор повтора не меняет эти таблицы.")
     available = sorted(b.experiment_id.unique())
