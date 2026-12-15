@@ -3,6 +3,7 @@ import pandas as pd
 import streamlit as st
 import plotly.express as px
 import matplotlib.pyplot as plt
+from visualizations.theme import PALETTE, BG, PANEL, TEXT, MUTED, BORDER, DIVERGING, SEQUENTIAL, apply_ui
 from visualizations.categorical import categorical_box
 from visualizations.feature_tables import feature_tables, raw_nonlinear
 
@@ -19,15 +20,20 @@ def load():
     return a, b
 
 st.set_page_config(page_title="Feature importance bias lab", layout="wide")
+apply_ui()
+px.defaults.color_discrete_sequence = PALETTE
+st.markdown("**❤️ Feature Importance Bias Lab**")
+st.markdown('<div class="lab-kicker">АНАЛИЗ ДАННЫХ · МАШИННОЕ ОБУЧЕНИЕ</div>', unsafe_allow_html=True)
 st.title("Исследование смещения важности признаков")
+st.caption("УНЦ ИИ 1 · ИРИТ-РФ УрФУ · Cleveland")
+st.markdown("[← На главный сайт проекта](https://kdtkn.github.io/UNC_AI_1/feature-importance-bias-lab/%D1%81%D0%B0%D0%B9%D1%82/)")
+st.sidebar.header("Фильтры исследования")
 a, b = load()
 ids = st.sidebar.multiselect("Эксперименты", sorted(b.experiment_id.unique()), default=sorted(b.experiment_id.unique()))
 repeats = st.sidebar.multiselect("Повторы", sorted(b.repeat_id.unique()), default=sorted(b.repeat_id.unique()))
 methods = st.sidebar.multiselect("Методы", list(METHODS), default=list(METHODS))
 metric = st.sidebar.selectbox("Метрика качества", METRICS)
 backend = st.sidebar.radio("Визуализация boxplot", ["Plotly", "Seaborn catplot"])
-theme = st.sidebar.radio("Оформление графиков", ["Светлое", "Тёмное"])
-dark = theme == "Тёмное"
 chart_width = st.sidebar.slider("Максимальная ширина графика (px)", 500, 1400, 900, 100)
 chart_height = st.sidebar.slider("Высота интерактивного графика (px)", 400, 900, 600, 50)
 a = a[a.experiment_id.isin(ids) & a.repeat_id.isin(repeats)]
@@ -40,7 +46,9 @@ chart_index = 0
 def chart(fig, association=False):
     global chart_index
     chart_index += 1
-    fig.update_layout(template="plotly_dark" if dark else "plotly_white", margin=dict(l=45, r=30, t=65, b=70), font=dict(size=13))
+    fig.update_layout(template="plotly_dark", paper_bgcolor=BG, plot_bgcolor=PANEL, colorway=PALETTE, margin=dict(l=45, r=30, t=65, b=70), font=dict(size=13, color=TEXT, family="Segoe UI, Inter, sans-serif"), legend=dict(bgcolor=BG), hoverlabel=dict(bgcolor=PANEL, font_color=TEXT))
+    fig.update_xaxes(gridcolor=BORDER, zerolinecolor=MUTED)
+    fig.update_yaxes(gridcolor=BORDER, zerolinecolor=MUTED)
     if fig.data and fig.data[0].type == "heatmap":
         fig.update_yaxes(ticks="outside", ticklen=12, tickcolor="rgba(0,0,0,0)", automargin=True, title_standoff=18)
         fig.update_layout(margin=dict(l=95))
@@ -63,7 +71,7 @@ for method_name, (_, prefix) in METHODS.items():
 CORR_NAMES = {"pearson": "Корреляция Пирсона", "spearman": "Корреляция Спирмена"}
 def association_chart(matrix, title, signed=True):
     fig = px.imshow(matrix, zmin=-1 if signed else 0, zmax=1,
-                    color_continuous_scale="RdBu_r" if signed else "Plasma",
+                    color_continuous_scale=DIVERGING if signed else SEQUENTIAL,
                     title=title, labels={"x": "Признак", "y": "Признак", "color": "Связь"})
     fig.update_traces(hovertemplate="Признак X: %{x}<br>Признак Y: %{y}<br>Коэффициент: %{z:.4f}<extra></extra>")
     fig.update_layout(coloraxis_colorbar=dict(x=1.02, title="Связь"))
@@ -73,23 +81,22 @@ def association_chart(matrix, title, signed=True):
 def static_chart(grid):
     from io import BytesIO
     buffer = BytesIO()
-    if dark:
-        grid.figure.set_facecolor("#171717")
-        for ax in grid.axes.flat:
-            ax.set_facecolor("#171717")
-            ax.tick_params(colors="#eeeeee")
-            ax.xaxis.label.set_color("#eeeeee")
-            ax.yaxis.label.set_color("#eeeeee")
-            ax.title.set_color("#eeeeee")
-            for spine in ax.spines.values():
-                spine.set_color("#aaaaaa")
-            for line in ax.lines:
-                if line.get_marker() != "^":
-                    line.set_color("#bbbbbb")
-                    line.set_markeredgecolor("#bbbbbb")
-        for legend in grid.figure.legends:
-            for label in [legend.get_title(), *legend.get_texts()]:
-                label.set_color("#eeeeee")
+    grid.figure.set_facecolor(PANEL)
+    for ax in grid.axes.flat:
+        ax.set_facecolor(PANEL)
+        ax.tick_params(colors=TEXT)
+        ax.xaxis.label.set_color(TEXT)
+        ax.yaxis.label.set_color(TEXT)
+        ax.title.set_color(TEXT)
+        for spine in ax.spines.values():
+            spine.set_color(BORDER)
+        for line in ax.lines:
+            if line.get_marker() != "^":
+                line.set_color(MUTED)
+                line.set_markeredgecolor(MUTED)
+    for legend in grid.figure.legends:
+        for label in [legend.get_title(), *legend.get_texts()]:
+            label.set_color(TEXT)
     grid.figure.savefig(buffer, format="png", dpi=220, bbox_inches="tight")
     st.image(buffer.getvalue(), width=chart_width)
     plt.close(grid.figure)
@@ -123,18 +130,18 @@ def box(df, x, y, color=None):
                 grid.figure.tight_layout()
             if y in {"pi_mean", "mdi_oob"}:
                 for ax in grid.axes.flat:
-                    ax.axhline(0, color="gray", linestyle="--", linewidth=1)
+                    ax.axhline(0, color=MUTED, linestyle="--", linewidth=1)
             static_chart(grid)
         else:
             fig = px.box(df, x=x, y=y, color=color, points="all", title=LABELS.get(y, y), labels=LABELS, hover_data=["full_feature"] if x == "feature" else None)
             if df[x].nunique() > 8:
                 fig.update_xaxes(tickangle=-45)
             if y in {"pi_mean", "mdi_oob"}:
-                fig.add_hline(y=0, line_dash="dash", line_color="gray")
+                fig.add_hline(y=0, line_dash="dash", line_color=MUTED)
             chart(fig)
         st.caption(f"Медиана выбранных значений: {df[y].median():.4f}; число наблюдений: {len(df)}.")
         if backend == "Seaborn catplot":
-            st.caption("Линия — медиана, коробка — центральные 50%, зелёный треугольник — среднее, отдельные кружки — потенциальные выбросы.")
+            st.caption("Линия — медиана, коробка — центральные 50%, светлый треугольник — среднее, отдельные кружки — потенциальные выбросы.")
         else:
             st.caption("Линия — медиана, коробка — центральные 50%, точки — отдельные наблюдения.")
 tabs = st.tabs(["Качество", "Важность", "Корреляция", "Шум", "Ранги", "Нелинейность", "Тепловые карты", "Связи признаков"])
@@ -229,7 +236,7 @@ with tabs[5]:
             st.dataframe(original.groupby("experiment_id")["absolute_importance_change"].mean())
             matrix = original.pivot_table(index="experiment_id", columns="feature", values=prefix + "_rank_shift", aggfunc="mean")
             if not matrix.empty:
-                chart(px.imshow(matrix, aspect="auto", color_continuous_scale="RdBu_r", color_continuous_midpoint=0, title=f"{m}: сдвиг рангов исходных признаков"))
+                chart(px.imshow(matrix, aspect="auto", color_continuous_scale=DIVERGING, color_continuous_midpoint=0, title=f"{m}: сдвиг рангов исходных признаков"))
         st.caption("Полный анализ пяти повторов: MDI синтетического признака растёт, PI и MDI-OOB близки к нулю. PI имеет наибольший MARS, но монотонного роста MARS для всех методов нет. Шкалы важности различаются.")
     else:
         st.info("Выберите U01–U03.")
@@ -242,10 +249,10 @@ with tabs[6]:
             if not matrix.empty:
                 matrix.index = matrix.index.map(short_feature)
                 signed = col.endswith("shift") or col in {"pi_mean", "mdi_oob"}
-                fig = px.imshow(matrix, aspect="auto", color_continuous_scale="RdBu_r" if signed else "Viridis", color_continuous_midpoint=0 if signed else None, title=LABELS.get(col, col), labels={"x": "Сценарий", "y": "Признак", "color": "Среднее"})
+                fig = px.imshow(matrix, aspect="auto", color_continuous_scale=DIVERGING if signed else SEQUENTIAL, color_continuous_midpoint=0 if signed else None, title=LABELS.get(col, col), labels={"x": "Сценарий", "y": "Признак", "color": "Среднее"})
                 fig.update_yaxes(dtick=1)
                 chart(fig)
-    st.caption("Ячейка — среднее по выбранным повторам; пустая ячейка означает отсутствие признака или оценки. Для знаковых оценок красный — положительное значение, синий — отрицательное, белый — около нуля. Для сдвига ранга красный означает ухудшение позиции. Шкалы методов различаются.")
+    st.caption("Ячейка — среднее по выбранным повторам; пустая ячейка означает отсутствие признака или оценки. Для знаковых оценок коралловый — положительное значение, сиреневый — отрицательное, тёмный — около нуля. Для сдвига ранга коралловый означает ухудшение позиции. Шкалы методов различаются.")
 with tabs[7]:
     st.caption("Для U-сценариев таблицы воспроизводятся с выбранным seed. Для E/N используются фиксированные сохранённые таблицы; выбор повтора не меняет эти таблицы.")
     available = sorted(b.experiment_id.unique())
