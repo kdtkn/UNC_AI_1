@@ -48,6 +48,7 @@ chart_index = 0
 def chart(fig, association=False):
     global chart_index
     chart_index += 1
+    has_missing = False
     fig.update_layout(template="plotly_dark", paper_bgcolor=BG, plot_bgcolor=PANEL, colorway=PALETTE, margin=dict(l=45, r=30, t=65, b=70), font=dict(size=13, color=TEXT, family="Segoe UI, Inter, sans-serif"), legend=dict(bgcolor=BG), hoverlabel=dict(bgcolor=PANEL, font_color=TEXT))
     fig.update_xaxes(gridcolor=BORDER, zerolinecolor=MUTED)
     fig.update_yaxes(gridcolor=BORDER, zerolinecolor=MUTED)
@@ -60,6 +61,7 @@ def chart(fig, association=False):
                 continue
             missing = pd.isna(np.asarray(trace.z, dtype=float))
             if missing.any():
+                has_missing = True
                 fig.add_trace(go.Heatmap(
                     x=trace.x, y=trace.y,
                     z=np.where(missing, 1.0, np.nan),
@@ -78,6 +80,13 @@ def chart(fig, association=False):
         st.plotly_chart(fig, width="content", theme=None, key=f"chart_{chart_index}")
     else:
         st.plotly_chart(fig, width="stretch", theme=None, key=f"chart_{chart_index}")
+    if has_missing:
+        st.markdown(
+            '<div style="display:flex;align-items:center;gap:8px;color:#ead8e2;font-size:0.85rem;margin-bottom:12px;">'
+            '<span style="display:inline-block;width:16px;height:16px;background:#493B46;border:1px solid #805e72;border-radius:3px;flex-shrink:0;"></span>'
+            'Нет данных — признак отсутствует в сценарии или оценка недоступна (не ноль).'
+            '</div>', unsafe_allow_html=True,
+        )
 LABELS = {"feature": "Признак", "experiment_id": "Сценарий", "requested_cardinality": "Число категорий", "requested_correlation": "Заданная корреляция", "train_correlation_with_age": "Корреляция с возрастом (train)", "test_correlation_with_age": "Корреляция с возрастом (test)", "mdi": "Важность MDI", "pi_mean": "Важность PI", "mdi_oob": "Важность MDI-OOB"}
 LABELS.update({"value": "Коэффициент корреляции", "variable": "Дискретизация", "raw": "До дискретизации", "category": "После дискретизации", "test_cardinality": "Число категорий в тестовой выборке", "full_feature": "Полное название признака", "importance": "Важность", "method": "Метод"})
 for method_name, (_, prefix) in METHODS.items():
