@@ -73,13 +73,10 @@ def chart(fig, association=False):
                 ))
         fig.update_yaxes(ticks="outside", ticklen=12, tickcolor="rgba(0,0,0,0)", automargin=True, title_standoff=18)
         fig.update_layout(margin=dict(l=95))
-    fig.update_layout(height=chart_height)
+    fig.update_layout(width=chart_width, height=chart_height)
     if association:
-        size = min(chart_width, 780)
-        fig.update_layout(width=size, height=chart_height, margin=dict(l=110, r=90, t=55, b=85))
-        st.plotly_chart(fig, width="content", theme=None, key=f"chart_{chart_index}")
-    else:
-        st.plotly_chart(fig, width="stretch", theme=None, key=f"chart_{chart_index}")
+        fig.update_layout(margin=dict(l=110, r=90, t=55, b=85))
+    st.plotly_chart(fig, width=chart_width, theme=None, key=f"chart_{chart_index}")
     if has_missing:
         st.markdown(
             '<div style="display:flex;align-items:center;gap:8px;color:#ead8e2;font-size:0.85rem;margin-bottom:12px;">'
