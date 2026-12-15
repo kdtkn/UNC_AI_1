@@ -76,7 +76,7 @@ def chart(fig, association=False):
     fig.update_layout(width=chart_width, height=chart_height)
     if association:
         fig.update_layout(margin=dict(l=110, r=90, t=55, b=85))
-    st.plotly_chart(fig, width=chart_width, theme=None, key=f"chart_{chart_index}")
+    st.plotly_chart(fig, width=chart_width, height=chart_height, theme=None, key=f"chart_{chart_index}")
     if has_missing:
         st.markdown(
             '<div style="display:flex;align-items:center;gap:8px;color:#ead8e2;font-size:0.85rem;margin-bottom:12px;">'
