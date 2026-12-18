@@ -1,5 +1,7 @@
 # Feature Importance Bias Lab
 
+[Научный отчёт и сравнение смещений](feature-importance-bias-lab/RESEARCH.md) · [Ноутбук с расчётами](feature-importance-bias-lab/notebooks/results_analysis.ipynb)
+
 **УНЦ ИИ 1 | Хакатон ИРИТ-РФ УрФУ | Декабрь 2026**
 
 **Команда Ellevater**
