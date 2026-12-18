@@ -40,3 +40,44 @@ class TestAssociations(unittest.TestCase):
         a = associations(x*x, x, interval_x=True, interval_y=True)
         self.assertAlmostEqual(a['pearson'], 0)
         self.assertGreater(a['phik'], 0.5)
+
+    def test_exact_independence_on_balanced_contingency_table(self):
+        x = pd.Series(np.repeat(np.arange(4), 60))
+        y = pd.Series(np.tile(np.arange(3), 80))
+        self.assertAlmostEqual(associations(x, y)["phik"], 0.0)
+
+    def test_perfect_categorical_association_is_label_invariant(self):
+        x = pd.Series(np.repeat(np.arange(3), 100))
+        labels = x.map({0: "b", 1: "c", 2: "a"})
+        self.assertAlmostEqual(associations(x, labels, linear=False)["phik"], 1.0)
+
+    def test_symmetry_when_only_one_variable_is_continuous(self):
+        x = pd.Series(np.linspace(-1, 1, 401))
+        category = pd.Series(np.digitize(x**2, [0.1, 0.4, 0.8]))
+        forward = associations(x, category, interval_x=True)
+        reverse = associations(category, x, interval_y=True)
+        self.assertGreater(forward["phik"], 0.5)
+        self.assertAlmostEqual(forward["phik"], reverse["phik"])
+
+    def test_missing_pairs_match_explicit_complete_cases(self):
+        x = pd.Series(np.arange(100, dtype=float))
+        y = (x // 10) % 3
+        x.loc[[0, 60]] = np.nan
+        y.loc[[1, 99]] = np.nan
+        complete = x.notna() & y.notna()
+        actual = associations(x, y, interval_x=True)
+        self.assertEqual(actual["n"], 96)
+        self.assertAlmostEqual(
+            actual["phik"],
+            associations(x[complete], y[complete], interval_x=True)["phik"],
+        )
+
+    def test_no_complete_pairs_or_constant_after_filtering(self):
+        for x, y, expected_n in (
+            ([1, np.nan], [np.nan, 2], 0),
+            ([1, 1, 2], [1, 2, np.nan], 2),
+        ):
+            with self.subTest(expected_n=expected_n):
+                result = associations(pd.Series(x), pd.Series(y))
+                self.assertEqual(result["n"], expected_n)
+                self.assertTrue(np.isnan(result["phik"]))

@@ -22,7 +22,7 @@ jobs:
       - run: python -m src.audit_results --check-only
       - run: python -m unittest discover -s tests -v
       - run: python -m src.audit_correlations
-      - run: python -m unittest tests.test_experiment_qa.ClevelandQA.test_all_associations
+      - run: python -m unittest tests.test_repeated_results.RepeatedResultsTests.test_all_associations
       - uses: actions/upload-artifact@v4
         with:
           name: association-results
