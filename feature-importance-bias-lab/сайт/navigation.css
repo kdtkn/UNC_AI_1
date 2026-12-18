@@ -16,7 +16,7 @@
   color:var(--ink);
   margin:12px 0;
 }
-.landing .hero::after {
+.landing .hero::after, .landing .hero .dancer {
   content:"";
   position:absolute;
   right:0;
@@ -24,8 +24,7 @@
   transform:translateY(-54%);
   width:43%;
   aspect-ratio:500/470;
-  background:url(hero-reference.png) 92% top / 256% auto no-repeat;
-  mask-image:radial-gradient(ellipse 52% 55%,black 79%,transparent 100%);
+  background:url(dancing-heart.svg) center / contain no-repeat;
   pointer-events:none;
 }
 .landing .hero h1 { font-size:clamp(2rem,4.7vw,4.5rem); font-weight:800; line-height:1.04; }
@@ -37,7 +36,7 @@
 .path-card .primary,.path-card .secondary { padding:13px 22px; border-radius:10px; }
 @media(max-width:700px) {
   .landing .hero { padding:0; margin-top:28px; }
-  .landing .hero::after { position:static; transform:none; width:min(80%,310px); align-self:center; margin-top:12px; }
+  .landing .hero::after, .landing .hero .dancer { position:static; transform:none; width:min(80%,310px); align-self:center; margin-top:12px; }
   .landing .hero h1 { font-size:clamp(2rem,9vw,3rem); }
   .landing-header nav { gap:14px; }
 }
@@ -52,3 +51,7 @@
 }
 .path-card:is(:hover,:focus-within) { border-color:#ff897e; }
 .path-card a.local-dashboard { margin-top:8px; font-size:.9rem; }
+
+.landing .hero.has-3d::after {display:none}
+.landing .hero .dancer {display:none}
+.landing .hero.has-3d .dancer {display:block;background:radial-gradient(ellipse,#ff485620,transparent 71%);height:auto}
