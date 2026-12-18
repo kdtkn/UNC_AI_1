@@ -2,6 +2,29 @@
 
 Запускайте команды из каталога `feature-importance-bias-lab`.
 
+## Быстрая проверка выгрузок
+
+Для среды с зафиксированными версиями используйте Python 3.14.8 и
+[ограничения версий](../constraints-reproduction.txt).
+
+```powershell
+python -m pip install -r requirements.txt -c constraints-reproduction.txt
+python -m src.audit_results --check-only
+python -m src.research --check-only
+python -m src.sensitivity_report --check-only
+python -m unittest discover -s tests -v
+```
+
+Для полной проверки дерева результатов начните с исходного [Cleveland
+из UCI](https://doi.org/10.24432/C52P4X) и выполните
+`python -m src.prepare_heart_disease`. Ниже указана команда повторного
+обучения основной серии. Она может писать в любой указанный каталог, что
+позволяет сравнить файлы с сохранёнными результатами. После обновления
+основной серии `python -m src.research` пересчитывает карту и парные таблицы.
+Для пяти новых разбиений используйте [отдельный протокол](../research/sensitivity/README.md).
+
+## Повторное обучение основной серии
+
 ```powershell
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v

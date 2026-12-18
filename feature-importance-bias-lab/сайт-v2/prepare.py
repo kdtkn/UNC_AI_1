@@ -1,8 +1,8 @@
 from pathlib import Path
-import csv, json, subprocess, shutil, re
+import csv, json, shutil, re
 site=Path('../сайт')
 out=Path('public/course')
-out.mkdir(exist_ok=True)
+out.mkdir(parents=True, exist_ok=True)
 for f in ['style.css','learning.css','navigation.css','code-course.css','heart-icon.svg','python-worker.js','cleveland.csv','scenario_results.csv','repeated_results.csv','pyodide-0.27.7']:
     src=site/f
     if src.is_dir(): shutil.copytree(src,out/f,dirs_exist_ok=True)
@@ -16,8 +16,8 @@ for f in ['course.html','learning.js','solutions.js','curriculum.js']:
         s+='\nlessons[11].theory.push(["Как повторить сравнение исследователя","E00 — исходный лес. В N01–N03 добавлен шум с 2, 10 и 50 значениями. В E01–E09 меняется связь с возрастом, в U01–U03 она нелинейная. Сопоставь E09 с N03 при одинаковой кардинальности и одинаковом seed. Так мы отделяем эффект связи от числа значений.","m = results.pivot(index=\\"repeat_id\\", columns=\\"experiment_id\\", values=\\"mdi_mean_absolute_rank_shift\\")\\nd = m[\\"E09\\"] - m[\\"N03\\"]\\nprint(d.mean(), d.std())"],["Как читать код","pivot ставит номера повторов в строки, сценарии в столбцы, а средний абсолютный сдвиг мест исходных признаков (MARS) в ячейки. Вычитание сопоставляет строки по номеру повтора. mean даёт среднюю разницу, std показывает разброс. Попробуй заменить E09 на U03 и mdi на pi. В результатах можно проверить все 14 пар."]);'
     (out/f).write_text(s,'utf8')
 def read(file):
-    raw=subprocess.check_output(['git','show','de9a2ff:feature-importance-bias-lab/'+file+'.csv']).decode('utf-8-sig')
-    return list(csv.DictReader(raw.splitlines()))
+    with (site.parent / (file+'.csv')).open(encoding='utf-8-sig', newline='') as stream:
+        return list(csv.DictReader(stream))
 real={}
 mars={}
 for r in read('experiments/repeated_results'):

@@ -6,6 +6,13 @@
 
 Интерактивная лаборатория исследования влияния кардинальности и корреляции на оценку важности признаков в машинном обучении.
 
+## Результаты исследования
+
+- [Карта ранга возраста 3×3](feature-importance-bias-lab/research/age_rank_map.png) и [исходная таблица карты](feature-importance-bias-lab/research/age_rank_map.csv) для MDI, PI и MDI-OOB.
+- [Гипотезы, обзор методов, парные сравнения и рекомендации](feature-importance-bias-lab/RESEARCH.md) по 80 исходным обучениям.
+- [Проверка устойчивости на пяти разбиениях](feature-importance-bias-lab/research/sensitivity/README.md) по 65 дополнительным обучениям с общими шумовыми контролями и групповой перестановкой.
+- [Бэклог, вклад команды и использование ИИ](BACKLOG.md).
+
 ## Онлайн-демонстрация
 
 [Открыть интерактивное приложение](https://unc-ai-feature-importance.streamlit.app/)
@@ -61,7 +68,9 @@
 | N01–N03 | Независимые шумовые признаки |
 | U01–U03 | Нелинейные зависимости |
 
-Всего: 16 сценариев и 5 повторов каждого сценария.
+Основная серия: 16 сценариев и 5 повторов каждого сценария на фиксированном
+разбиении. Дополнительная проверка: 13 условий на каждом из пяти
+стратифицированных разбиений Cleveland. Результаты серий сохранены отдельно.
 
 Экспортированные результаты содержат:
 
@@ -150,6 +159,8 @@ Python, NumPy, Pandas, scikit-learn, Phi_K, Streamlit, Plotly, Matplotlib, Seabo
 
 - [Документация проекта](feature-importance-bias-lab/README.md)
 - [Описание экспериментов](feature-importance-bias-lab/experiments/README.md)
+- [Воспроизведение и рассчитанные версии зависимостей](feature-importance-bias-lab/experiments/README.md#быстрая-проверка-выгрузок)
+- [Независимый аудит повторов](feature-importance-bias-lab/experiments/QA_REPEAT_AUDIT.md)
 - [Документация Frontend](feature-importance-bias-lab/FRONTEND.md)
 - [Итоговый отчёт Frontend](feature-importance-bias-lab/FRONTEND_REPORT.md)
 - [Критерии приёмки](feature-importance-bias-lab/ACCEPTANCE.md)
@@ -167,7 +178,8 @@ Python, NumPy, Pandas, scikit-learn, Phi_K, Streamlit, Plotly, Matplotlib, Seabo
 
 ## Текущий статус
 
-Все 80 обучений воспроизведены. [Отчёт о проверке данных, метрик и зависимостей](feature-importance-bias-lab/QA_REPORT.md).
+Все 80 обучений исходной серии воспроизведены. Дополнительно выполнены
+65 обучений на пяти разбиениях. [Отчёт о проверке данных, метрик и зависимостей](feature-importance-bias-lab/QA_REPORT.md).
 
 ## Ограничения
 
